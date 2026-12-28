@@ -2,560 +2,1164 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=1280">
+    <!-- ปรับ Viewport ให้รองรับทุกหน้าจออย่างสมบูรณ์ร่วมกับระบบ Auto-Fit Zoom -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ขั้นตอนการให้บริการ รพ.สันทราย (กรณี PM 2.5)</title>
+
+    <!-- โหลด Tailwind CSS และ html2canvas สำหรับส่งออกเป็นไฟล์ภาพ PNG -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700;800&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --text-main: #1e3a8a;
-            --text-desc: #334155;
-            --line-color: #1e293b;
-            --bg-card-shadow: rgba(0,0,0,0.1);
-            --bg-knockout: #ffffff;
+
+    <!-- โหลดฟอนต์ Chakra Petch จาก Google Fonts (รองรับภาษาไทยครบทุกน้ำหนัก) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+
+    <script>
+        // ตั้งค่า Tailwind ให้ใช้ Chakra Petch เป็นฟอนต์เริ่มต้นทั้งหมด
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Chakra Petch"', 'sans-serif'],
+                    }
+                }
+            }
         }
-        
-        body.dark-theme {
-            --text-main: #60a5fa;
-            --text-desc: #e2e8f0;
-            --line-color: #94a3b8;
-            --bg-card-shadow: rgba(255,255,255,0.05);
-            --bg-knockout: #0e1117;
-            background-color: #0f172a; 
+    </script>
+
+    <style>
+        /* =========================================================
+           1. DESIGN TOKENS & THEME VARIABLES (Light / Dark Mode)
+           ========================================================= */
+        :root {
+            --bg-page: #f1f5f9;
+            --bg-board: #ffffff;
+            --bg-board-border: #e2e8f0;
+            --text-main: #1e3a8a;
+            --text-sub: #3b5998;
+            --text-desc: #334155;
+            --text-muted: #64748b;
+            --line-color: #334155;
+            --shadow-board: 0 20px 45px -15px rgba(15, 23, 42, 0.12);
+            --toolbar-bg: rgba(255, 255, 255, 0.92);
+            --toolbar-border: #e2e8f0;
+            --toolbar-text: #334155;
+            --dot-pattern: rgba(148, 163, 184, 0.22);
         }
 
-        body { 
-            font-family: 'Sarabun', sans-serif; 
-            background-color: #f8fafc;
-            margin: 0; 
-            padding: 1rem; 
+        body.dark-theme {
+            --bg-page: #0b1120;
+            --bg-board: #111827;
+            --bg-board-border: #1e293b;
+            --text-main: #60a5fa;
+            --text-sub: #93c5fd;
+            --text-desc: #e2e8f0;
+            --text-muted: #94a3b8;
+            --line-color: #94a3b8;
+            --shadow-board: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+            --toolbar-bg: rgba(15, 23, 42, 0.9);
+            --toolbar-border: #334155;
+            --toolbar-text: #e2e8f0;
+            --dot-pattern: rgba(148, 163, 184, 0.12);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Chakra Petch', sans-serif;
+            background-color: var(--bg-page);
+            background-image: radial-gradient(var(--dot-pattern) 1.25px, transparent 1.25px);
+            background-size: 22px 22px;
+            margin: 0;
+            padding: 0;
             color: var(--text-desc);
+            transition: background-color 0.3s ease, color 0.3s ease;
+            overflow: hidden;
+        }
+
+        /* =========================================================
+           2. BOARD & FLOWCHART CONNECTORS
+           ========================================================= */
+        #flow-board {
+            background-color: var(--bg-board);
+            border: 1px solid var(--bg-board-border);
+            box-shadow: var(--shadow-board);
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .bg-line {
+            background-color: var(--line-color);
             transition: background-color 0.3s ease;
         }
-        
-        /* แกนเส้นวาด */
-        .bg-line { background-color: var(--line-color); }
-        .line-v { width: 3px; background-color: var(--line-color); margin: 0 auto; }
-        
-        .arrow-down { 
-            width: 0; height: 0; 
-            border-left: 6px solid transparent; 
-            border-right: 6px solid transparent; 
-            border-top: 8px solid var(--line-color); 
-            margin: 0 auto; 
+
+        .line-v {
+            width: 3px;
+            background-color: var(--line-color);
+            margin: 0 auto;
+            transition: background-color 0.3s ease;
         }
-        
-        .card-text { word-wrap: break-word; hyphens: auto; }
-        .baseline-fix { position: relative !important; top: -4px !important; display: block; }
-        .baseline-fix-inline { position: relative !important; top: -2px !important; display: inline-block; }
 
-        /* Drag & Pan */
-        #pan-container { cursor: grab; }
-        #pan-container.grabbing { cursor: grabbing !important; }
+        .arrow-down {
+            width: 0;
+            height: 0;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-top: 9px solid var(--line-color);
+            margin: 0 auto;
+            transition: border-top-color 0.3s ease;
+        }
 
-        /* Highlight Path */
-        .flow-path { transition: opacity 0.4s ease, filter 0.4s ease, transform 0.2s ease; cursor: pointer; }
-        .flow-path:hover { transform: scale(1.01); }
-        #main-flow-container.focus-active .flow-path:not(.focused) { opacity: 0.25; filter: grayscale(80%); }
+        /* การ์ดมาตรฐานพร้อมเอฟเฟกต์ Hover นุ่มนวล */
+        .flow-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.3s ease, border-color 0.3s ease;
+        }
+        .flow-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.14);
+        }
 
-        /* Animation */
-        .line-v.anim { animation: drawDown 0.8s ease-out forwards; transform-origin: top; }
-        .draw-fade { animation: fadeInAnim 0.8s ease-out forwards; opacity: 0; }
-        @keyframes drawDown { from { transform: scaleY(0); opacity: 0; } to { transform: scaleY(1); opacity: 1; } }
-        @keyframes fadeInAnim { from { opacity: 0; } to { opacity: 1; } }
-        .pop-in { animation: popInAnim 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; opacity: 0; }
-        @keyframes popInAnim { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .card-text {
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
 
+        /* =========================================================
+           3. DARK MODE CARD ADAPTATIONS
+           ปรับโทนสีการ์ดให้สบายตาและอ่านง่ายในโหมดกลางคืน
+           ========================================================= */
+        body.dark-theme .card-blue-soft   { background-color: rgba(30, 58, 138, 0.35) !important; border-color: #3b82f6 !important; color: #dbeafe !important; }
+        body.dark-theme .card-blue-mid    { background-color: rgba(37, 99, 235, 0.38) !important; border-color: #60a5fa !important; color: #eff6ff !important; }
+        body.dark-theme .card-green-soft  { background-color: rgba(20, 83, 45, 0.35) !important; border-color: #22c55e !important; color: #dcfce7 !important; }
+        body.dark-theme .card-white-green { background-color: rgba(15, 23, 42, 0.85) !important; border-color: #22c55e !important; color: #86efac !important; }
+        body.dark-theme .card-emerald-mid { background-color: rgba(6, 95, 70, 0.45) !important; border-color: #10b981 !important; color: #d1fae5 !important; }
+        body.dark-theme .card-emerald-box { background-color: rgba(6, 78, 59, 0.32) !important; border-color: #34d399 !important; color: #d1fae5 !important; }
+        body.dark-theme .card-pink-soft   { background-color: rgba(131, 24, 67, 0.35) !important; border-color: #f472b6 !important; color: #fce7f3 !important; }
+        body.dark-theme .card-pink-mid    { background-color: rgba(157, 23, 77, 0.42) !important; border-color: #f472b6 !important; color: #fdf2f8 !important; }
+        body.dark-theme .card-purple-soft { background-color: rgba(88, 28, 135, 0.38) !important; border-color: #a855f7 !important; color: #f3e8ff !important; }
+        body.dark-theme .card-purple-mid  { background-color: rgba(107, 33, 168, 0.45) !important; border-color: #c084fc !important; color: #faf5ff !important; }
+        body.dark-theme .card-white-blue  { background-color: rgba(15, 23, 42, 0.85) !important; border-color: #60a5fa !important; color: #bfdbfe !important; }
+        body.dark-theme .card-orange-soft { background-color: rgba(124, 45, 18, 0.32) !important; border-color: #fb923c !important; color: #ffedd5 !important; }
+        body.dark-theme .card-orange-mid  { background-color: rgba(154, 52, 18, 0.45) !important; border-color: #f97316 !important; color: #ffedd5 !important; }
+        body.dark-theme .card-orange-hero { background-color: rgba(194, 65, 12, 0.55) !important; border-color: #fb923c !important; color: #fff7ed !important; }
+        body.dark-theme .card-red-soft    { background-color: rgba(127, 29, 29, 0.5) !important; border-color: #f87171 !important; color: #fee2e2 !important; }
+        body.dark-theme .card-legend      { background-color: rgba(30, 41, 59, 0.7) !important; border-color: #334155 !important; color: #cbd5e1 !important; }
+        body.dark-theme .dark-text-inherit,
+        body.dark-theme .card-blue-soft *,
+        body.dark-theme .card-blue-mid *,
+        body.dark-theme .card-green-soft *,
+        body.dark-theme .card-white-green *,
+        body.dark-theme .card-emerald-mid *,
+        body.dark-theme .card-emerald-box > p,
+        body.dark-theme .card-pink-soft *,
+        body.dark-theme .card-pink-mid *,
+        body.dark-theme .card-purple-soft *,
+        body.dark-theme .card-purple-mid *,
+        body.dark-theme .card-white-blue *,
+        body.dark-theme .card-orange-soft *,
+        body.dark-theme .card-orange-mid *,
+        body.dark-theme .card-orange-hero *,
+        body.dark-theme .card-red-soft * {
+            color: inherit !important;
+        }
+
+        /* =========================================================
+           4. PAN, FOCUS MODE & ANIMATIONS
+           ========================================================= */
+        #pan-container {
+            width: 100vw;
+            height: 100vh;
+            overflow: auto;
+            cursor: grab;
+            -webkit-overflow-scrolling: touch;
+            padding: 84px 24px 40px 24px;
+        }
+        #pan-container.grabbing {
+            cursor: grabbing !important;
+            user-select: none;
+        }
+
+        /* แก้ไขบั๊ก scale บนคอลัมน์ใหญ่ซึ่งเดิมทำให้เส้นเชื่อมโยงคลาดเคลื่อน */
+        .flow-path {
+            transition: opacity 0.35s ease, filter 0.35s ease;
+            cursor: pointer;
+            border-radius: 1.25rem;
+            padding: 0.75rem;
+        }
+        #main-flow-container.focus-active .flow-path:not(.focused) {
+            opacity: 0.24;
+            filter: grayscale(75%);
+        }
+        #main-flow-container.focus-active .flow-path.focused {
+            background-color: rgba(59, 130, 246, 0.03);
+        }
+
+        /* Floating Toolbar */
+        .floating-toolbar {
+            background-color: var(--toolbar-bg);
+            border: 1px solid var(--toolbar-border);
+            color: var(--toolbar-text);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        /* Animations */
+        .line-v.anim {
+            animation: drawDown 0.7s ease-out forwards;
+            transform-origin: top;
+        }
+        .draw-fade {
+            animation: fadeInAnim 0.7s ease-out forwards;
+            opacity: 0;
+        }
+        .pop-in {
+            animation: popInAnim 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            opacity: 0;
+        }
+        @keyframes drawDown {
+            from { transform: scaleY(0); opacity: 0; }
+            to   { transform: scaleY(1); opacity: 1; }
+        }
+        @keyframes fadeInAnim {
+            from { opacity: 0; }
+            to   { opacity: 1; }
+        }
+        @keyframes popInAnim {
+            from { transform: translateY(10px) scale(0.96); opacity: 0; }
+            to   { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        /* Toast Notification (ใช้แทน alert() เพื่อให้ UI ทันสมัย) */
+        #toast-box {
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        /* =========================================================
+           5. PRINT STYLES (ปรับแต่งให้พิมพ์ลงกระดาษ A4/A3 ได้คมชัด)
+           ========================================================= */
         @media print {
-            body, *, .line-v, .bg-line, .arrow-down, #dynamic-lines-container {
-                -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
+            body {
+                background: #ffffff !important;
+                overflow: visible !important;
             }
-            #dynamic-lines-container { display: block !important; visibility: visible !important; opacity: 1 !important; }
-            .shadow-sm, .shadow-md { box-shadow: none !important; border: 1px solid #e2e8f0 !important; }
-            #pan-container { overflow: visible !important; height: auto !important; }
+            body, *, .line-v, .bg-line, .arrow-down, #dynamic-lines-svg {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            #pan-container {
+                overflow: visible !important;
+                height: auto !important;
+                width: auto !important;
+                padding: 0 !important;
+            }
+            #zoom-stage {
+                width: auto !important;
+                height: auto !important;
+            }
+            #flow-board {
+                transform: none !important;
+                box-shadow: none !important;
+                border: none !important;
+                margin: 0 auto !important;
+            }
+            .pop-in, .draw-fade, .line-v.anim {
+                opacity: 1 !important;
+                animation: none !important;
+                transform: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
         }
     </style>
 </head>
-<body class="antialiased relative">
-    
-    <button onclick="toggleDarkMode()" class="fixed top-6 right-[170px] z-[9999] flex items-center justify-center bg-white border border-gray-200 text-gray-700 w-10 h-10 rounded-full shadow-sm hover:bg-gray-100 hover:text-gray-900 transition-all print:hidden cursor-pointer" data-html2canvas-ignore="true">
-        <svg id="theme-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-        </svg>
-    </button>
+<body class="antialiased">
 
-    <a href="https://praetinee.github.io/JanWorkspace/" class="fixed top-6 right-6 z-[9999] flex items-center gap-2 bg-[#f8fafc] border border-gray-200 text-gray-700 px-4 py-2 rounded-xl shadow-sm hover:bg-gray-100 hover:text-gray-900 transition-all font-medium no-underline print:hidden cursor-pointer" style="font-family: 'Sarabun', sans-serif;" data-html2canvas-ignore="true">
-        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline>
-        </svg>
-        <span class="mt-[2px]">Workspace</span>
-    </a>
+    <!-- ================= FLOATING TOP NAVIGATION & TOOLS ================= -->
+    <header class="fixed top-4 left-4 right-4 z-[9990] flex flex-wrap items-center justify-between gap-2 pointer-events-none no-print" data-html2canvas-ignore="true">
+        
+        <!-- แถบควบคุมการซูมและโฟกัส (ซ้ายบน) -->
+        <div class="floating-toolbar pointer-events-auto flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl shadow-md">
+            <button onclick="adjustZoom(-0.1)" title="ย่อหน้าจอ" class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors cursor-pointer" aria-label="ย่อหน้าจอ">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+            </button>
+            <button onclick="resetZoom(true)" id="zoom-label" title="ปรับขนาดพอดีหน้าจอ" class="px-2.5 h-9 text-xs sm:text-sm font-semibold rounded-xl hover:bg-slate-200/60 transition-colors cursor-pointer min-w-[54px]">
+                100%
+            </button>
+            <button onclick="adjustZoom(0.1)" title="ขยายหน้าจอ" class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-slate-200/60 transition-colors cursor-pointer" aria-label="ขยายหน้าจอ">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+            </button>
+            <div class="w-[1px] h-5 bg-slate-300/80 mx-0.5 hidden sm:block"></div>
+            <button id="clear-focus-btn" onclick="clearFocus()" class="hidden items-center gap-1.5 px-3 h-9 text-xs font-semibold rounded-xl bg-blue-600 text-white hover:bg-blue-700 transition-colors cursor-pointer">
+                <span>แสดงทั้งหมด</span>
+            </button>
+        </div>
 
-    <!-- Wrapper -->
-    <div id="pan-container" style="width: 100%; height: 100vh; overflow: auto; -webkit-overflow-scrolling: touch;">
-        <div style="min-width: 1280px; width: 1280px; margin: 20px auto; background-color: var(--bg-knockout); box-shadow: 0 10px 25px -5px var(--bg-card-shadow); border-radius: 12px; transition: background-color 0.3s ease;">
-            
-            <div id="capture-area" class="w-full pb-10 pt-8 px-16 relative">
-                <!-- Header -->
-                <div class="text-center mb-12 relative pop-in">
-                    <h2 class="text-4xl font-extrabold mb-2 tracking-wide" style="color: var(--text-main);">ขั้นตอนการให้บริการ รพ.สันทราย</h2>
-                    <p class="text-[1.15rem] font-bold" style="color: var(--text-main);">กรณีผู้ป่วยสงสัยตนเอง/ญาติได้รับผลกระทบจาก PM 2.5 จังหวัดเชียงใหม่</p>
-                    <button onclick="downloadImage()" class="mt-5 inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-6 rounded-full shadow-lg transition-all print:hidden" data-html2canvas-ignore="true">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                        ดาวน์โหลดรูปภาพ Flow
-                    </button>
-                </div>
+        <!-- แถบปุ่มเครื่องมือหลัก (ขวาบน) -->
+        <div class="floating-toolbar pointer-events-auto flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl shadow-md">
+            <button onclick="window.print()" title="พิมพ์เอกสาร / บันทึก PDF" class="flex items-center gap-1.5 px-3 h-9 rounded-xl text-sm font-semibold hover:bg-slate-200/60 transition-colors cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                <span class="hidden md:inline">พิมพ์</span>
+            </button>
 
-                <div class="w-full max-w-6xl mx-auto flex flex-row gap-12 relative z-10" id="main-flow-container">
+            <button onclick="toggleDarkMode()" title="สลับโหมดสว่าง / มืด" class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-slate-200/60 transition-colors cursor-pointer" aria-label="สลับโหมดสี">
+                <svg id="theme-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+            </button>
+
+            <div class="w-[1px] h-5 bg-slate-300/80 mx-0.5"></div>
+
+            <a href="https://praetinee.github.io/JanWorkspace/" class="flex items-center gap-2 px-3.5 h-9 rounded-xl text-sm font-semibold hover:bg-slate-200/60 transition-colors no-underline cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline>
+                </svg>
+                <span>Workspace</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- ================= TOAST NOTIFICATION ================= -->
+    <div id="toast-box" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[99999] pointer-events-none opacity-0 translate-y-3 no-print" data-html2canvas-ignore="true">
+        <div id="toast-inner" class="flex items-center gap-2.5 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl text-sm font-medium border border-slate-700">
+            <span id="toast-msg">พร้อมใช้งาน</span>
+        </div>
+    </div>
+
+    <!-- ================= PAN & ZOOM CANVAS CONTAINER ================= -->
+    <div id="pan-container">
+        <div id="zoom-stage" class="mx-auto relative" style="width: 1280px;">
+            <div id="flow-board" class="rounded-3xl overflow-hidden origin-top-left" style="width: 1280px;">
+                
+                <!-- พื้นที่สำหรับจับภาพเป็นไฟล์ PNG (Capture Area) -->
+                <div id="capture-area" class="w-full pt-10 pb-10 px-14 relative">
                     
-                    <!-- Dynamic Lines -->
-                    <div id="dynamic-lines-container" class="absolute inset-0 pointer-events-none z-[100] block">
-                        <div id="red-seg-1" class="absolute bg-red-600"></div><div id="red-seg-2" class="absolute bg-red-600"></div>
-                        <div id="red-seg-3" class="absolute bg-red-600"></div><div id="red-seg-4" class="absolute bg-red-600"></div>
-                        <div id="red-arrow" class="absolute w-0 h-0 border-t-[10px] border-l-[6px] border-r-[6px] border-t-red-600 border-l-transparent border-r-transparent"></div>
-                        <div id="purp-seg-1" class="absolute border-t-[4px] border-dashed border-purple-600 box-border"></div>
-                        <div id="purp-seg-2" class="absolute border-l-[4px] border-dashed border-purple-600 box-border"></div>
-                        <div id="purp-seg-3" class="absolute border-t-[4px] border-dashed border-purple-600 box-border"></div>
-                        <div id="purp-arrow" class="absolute w-0 h-0 border-r-[10px] border-t-[6px] border-b-[6px] border-r-purple-600 border-t-transparent border-b-transparent"></div>
-                    </div>
+                    <!-- แถบตกแต่งด้านบนของโปสเตอร์ -->
+                    <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-blue-600 via-emerald-500 to-purple-600"></div>
 
-                    <!-- ================= LEFT COLUMN ================= -->
-                    <div class="w-[40%] flex flex-col items-center flow-path pop-in" style="animation-delay: 0.1s;" onclick="toggleFocus(this)">
-                        <div class="flex items-center gap-3 bg-blue-50 border-2 border-blue-300 rounded-full px-4 py-2 shadow-sm relative z-10 w-fit">
-                            <div class="bg-blue-600 rounded-full shrink-0 shadow-inner relative overflow-hidden" style="width: 40px; height: 40px; min-width: 40px;">
-                                <svg width="100%" height="100%" viewBox="0 0 40 40" class="absolute inset-0 pointer-events-none"><text x="50%" y="50%" text-anchor="middle" dy=".35em" font-family="Arial, sans-serif" font-weight="bold" font-size="20" fill="#ffffff">1</text></svg>
-                            </div>
-                            <span class="text-blue-900 font-bold text-xl pr-2 baseline-fix-inline">ปรึกษาออนไลน์</span>
+                    <!-- ================= HEADER ================= -->
+                    <div class="text-center mb-10 relative pop-in">
+                        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-800 text-xs font-semibold tracking-wider uppercase mb-3 card-blue-soft">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>
+                            <span>โรงพยาบาลสันทราย • แนวทางปฏิบัติกรณีฝุ่นละออง PM 2.5</span>
                         </div>
-                        <div class="line-v anim h-6"></div><div class="arrow-down"></div>
-                        
-                        <div class="bg-blue-50 border border-blue-200 rounded-full px-6 py-3 shadow-sm text-center w-fit max-w-[90%] z-10">
-                            <p class="text-blue-900 font-bold text-[16px] leading-snug card-text baseline-fix">ผ่านระบบหมอพร้อม/<br>telemedicine ของโรงพยาบาล</p>
-                        </div>
-                        <div class="line-v anim h-6"></div><div class="arrow-down"></div>
-                        
-                        <div class="bg-blue-200 border border-blue-300 rounded-full px-8 py-2 shadow-sm text-center w-fit z-10">
-                            <p class="text-blue-900 font-bold text-[16px] baseline-fix">ทำการคัดกรอง</p>
-                        </div>
-                        <div class="line-v anim h-6 mb-0"></div>
-                        
-                        <div class="w-[90%] flex h-[3px]">
-                            <div class="flex-1 relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade"></div></div>
-                            <div class="flex-1 relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade"></div></div>
-                        </div>
-                        <div class="w-[90%] flex items-stretch">
-                            <div class="flex-1 flex flex-col items-center px-2">
-                                <div class="line-v anim h-4 mt-0 mb-1"></div>
-                                <div class="bg-green-50 border-[3px] border-green-600 rounded-[1.5rem] py-2 px-1 shadow-sm text-center w-full z-10">
-                                    <p class="text-green-800 font-bold text-[14px] leading-tight card-text baseline-fix">ไม่เข้าข่าย/<br>อาการเล็กน้อย</p>
-                                </div>
-                                <div class="line-v anim h-4 my-1"></div>
-                                <div class="bg-white border-2 border-green-500 rounded-lg p-2 shadow-sm text-center w-full flex-grow z-10 min-h-[50px] flex items-center justify-center">
-                                    <p class="text-green-700 font-bold text-[14px] leading-snug card-text baseline-fix">ให้คำแนะนำ<br>การปฏิบัติตัว<br>และส่งต่อ<br>ทีม 3 หมอ</p>
-                                </div>
-                            </div>
-                            <div class="flex-1 flex flex-col items-center px-2">
-                                <div class="line-v anim h-4 mt-0 mb-1"></div>
-                                <div class="bg-emerald-200 border border-emerald-500 rounded-[1.5rem] py-2 px-1 shadow-sm text-center w-full z-10">
-                                    <p class="text-emerald-900 font-bold text-[14px] leading-tight card-text baseline-fix">เข้าข่าย<br>มีอาการที่สงสัย</p>
-                                </div>
-                                <div class="line-v anim h-4 my-1"></div>
-                                <div id="suspect-container" class="bg-emerald-100 border border-emerald-200 rounded-lg p-2 shadow-sm text-left w-full flex-grow relative z-10">
-                                    <p class="text-emerald-900 font-bold text-[13px] leading-snug mb-2 card-text baseline-fix">1. ส่งต่อเข้ารับบริการ<br>ที่รพ./รพ.สต./PCU หนองหาร</p>
-                                    <div id="red-source" class="bg-red-200 text-red-900 border border-red-400 px-2 py-1 rounded text-[13px] font-bold leading-snug inline-block shadow-sm relative z-[110]">
-                                        <span class="baseline-fix block">2. ถ้าอาการรุนแรง<br>ประสาน 1669</span>
-                                    </div>
-                                </div>
-                            </div>
+                        <h1 class="text-[2.35rem] font-bold mb-2 tracking-wide leading-tight" style="color: var(--text-main);">
+                            ขั้นตอนการให้บริการ รพ.สันทราย
+                        </h1>
+                        <p class="text-[1.15rem] font-semibold leading-relaxed" style="color: var(--text-sub);">
+                            กรณีผู้ป่วยสงสัยตนเอง/ญาติได้รับผลกระทบจาก PM 2.5 จังหวัดเชียงใหม่
+                        </p>
+
+                        <!-- ปุ่มดาวน์โหลดและคำแนะนำการใช้งาน (ซ่อนอัตโนมัติตอนพิมพ์และตอนบันทึกภาพ) -->
+                        <div class="mt-5 flex flex-wrap items-center justify-center gap-3 no-print" data-html2canvas-ignore="true">
+                            <button id="download-btn" onclick="downloadImage()" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-semibold py-2.5 px-6 rounded-full shadow-md hover:shadow-lg transition-all cursor-pointer">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                <span>ดาวน์โหลดรูปภาพ Flow (PNG)</span>
+                            </button>
+                            <span class="text-xs font-medium px-3 py-1.5 rounded-full border border-slate-200/80" style="color: var(--text-muted);">
+                                เคล็ดลับ: คลิกที่สายงานซ้ายหรือขวาเพื่อเน้นโฟกัส • ลากพื้นที่ว่างเพื่อเลื่อนดู
+                            </span>
                         </div>
                     </div>
 
-                    <!-- ================= RIGHT COLUMN ================= -->
-                    <div id="right-column" class="w-[60%] flex flex-col items-center mt-0 relative flow-path pop-in" style="animation-delay: 0.3s;" onclick="toggleFocus(this)">
+                    <!-- ================= MAIN FLOWCHART CONTAINER ================= -->
+                    <div class="w-full max-w-[1160px] mx-auto flex flex-row gap-12 relative z-10" id="main-flow-container">
                         
-                        <div class="w-[95%] flex items-stretch gap-0 relative z-10">
-                            <!-- Col 2 -->
-                            <div class="flex-1 flex flex-col items-center relative px-2">
-                                <div class="flex items-center justify-center gap-3 bg-pink-50 border-2 border-pink-200 rounded-full px-4 py-2 shadow-sm z-10 w-fit">
-                                    <div class="bg-pink-500 rounded-full shrink-0 shadow-inner relative overflow-hidden" style="width: 40px; height: 40px; min-width: 40px;">
-                                        <svg width="100%" height="100%" viewBox="0 0 40 40" class="absolute inset-0 pointer-events-none"><text x="50%" y="50%" text-anchor="middle" dy=".35em" font-family="Arial, sans-serif" font-weight="bold" font-size="20" fill="#ffffff">2</text></svg>
-                                    </div>
-                                    <h3 class="text-pink-900 font-bold text-[16px] leading-tight text-center pr-2 baseline-fix whitespace-nowrap">เข้ารับบริการ<br>ที่รพ./รพ.สต./PCU หนองหาร</h3>
+                        <!-- Dynamic SVG Overlay: วาดเส้นเชื่อมโยงข้ามคอลัมน์แบบโค้งมนคมชัดระดับเวกเตอร์ -->
+                        <svg id="dynamic-lines-svg" class="absolute inset-0 pointer-events-none z-[100] overflow-visible" width="100%" height="100%">
+                            <!-- เส้นสีแดง: ส่งต่อฉุกเฉิน 1669 -> ผู้ป่วยอาการรุนแรง -->
+                            <path id="red-path" fill="none" stroke="#dc2626" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+                            <polygon id="red-arrowhead" fill="#dc2626" />
+
+                            <!-- เส้นประสีม่วง: Admit/Refer (ER) -> แจ้งข้อมูลควบคุมโรค -->
+                            <path id="purple-path" fill="none" stroke="#9333ea" stroke-width="3.5" stroke-dasharray="8 6" stroke-linecap="round" stroke-linejoin="round" />
+                            <polygon id="purple-arrowhead" fill="#9333ea" />
+                        </svg>
+
+                        <!-- ================= LEFT COLUMN (สายงานที่ 1: ปรึกษาออนไลน์) ================= -->
+                        <div id="left-column" class="w-[38%] flex flex-col items-center flow-path pop-in" style="animation-delay: 0.08s;" onclick="handleColumnClick(event, this)">
+                            
+                            <!-- Step 1 Pill -->
+                            <div class="flow-card card-blue-soft flex items-center gap-3 bg-blue-50 border-2 border-blue-400 rounded-full pl-2.5 pr-6 py-2 shadow-sm relative z-10 w-fit">
+                                <div class="bg-blue-600 text-white rounded-full shrink-0 shadow-inner flex items-center justify-center font-bold text-xl" style="width: 40px; height: 40px;">
+                                    1
                                 </div>
-                                <div class="line-v anim flex-grow min-h-[40px] mt-0 mb-0 w-[3px]"></div>
+                                <div class="flex items-center gap-2 text-blue-900 font-bold text-xl">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 opacity-85"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                                    <span>ปรึกษาออนไลน์</span>
+                                </div>
                             </div>
 
-                            <!-- Col 3 -->
-                            <div class="flex-1 flex flex-col items-center relative px-2">
-                                <div class="flex items-center justify-center gap-3 bg-purple-50 border-2 border-purple-300 rounded-full px-4 py-2 shadow-sm z-10 w-fit">
-                                    <div class="bg-purple-600 rounded-full shrink-0 shadow-inner relative overflow-hidden" style="width: 40px; height: 40px; min-width: 40px;">
-                                        <svg width="100%" height="100%" viewBox="0 0 40 40" class="absolute inset-0 pointer-events-none"><text x="50%" y="50%" text-anchor="middle" dy=".35em" font-family="Arial, sans-serif" font-weight="bold" font-size="20" fill="#ffffff">3</text></svg>
-                                    </div>
-                                    <h3 class="text-purple-900 font-bold text-xl pr-2 text-center baseline-fix-inline whitespace-nowrap">การเฝ้าระวัง</h3>
-                                </div>
-                                <div class="line-v anim h-6 mb-0 mt-0"></div>
-                                
-                                <div class="w-[90%] flex h-[3px]">
-                                    <div class="flex-1 relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade"></div></div>
-                                    <div class="flex-1 relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade"></div></div>
-                                </div>
-                                <div class="w-[90%] flex items-stretch">
-                                    <div class="flex-1 flex flex-col items-center px-1">
-                                        <div class="line-v anim h-4 mt-0 mb-1"></div>
-                                        <div class="bg-purple-100 border-2 border-purple-300 rounded-xl p-2 shadow-sm text-center w-full h-full flex justify-center items-center">
-                                            <p class="text-purple-900 font-bold text-[12px] leading-snug card-text baseline-fix">ดึง ICD-10 โรค<br>ที่เกี่ยวข้องกับการ<br>สัมผัส PM2.5</p>
-                                        </div>
-                                        <div class="line-v anim flex-grow min-h-[20px] mt-1 mb-0 w-[3px]"></div>
-                                    </div>
-                                    <div class="flex-1 flex flex-col items-center px-1">
-                                        <div class="line-v anim h-4 mt-0 mb-1"></div>
-                                        <div class="bg-purple-100 border-2 border-purple-300 rounded-xl p-2 shadow-sm text-center w-full h-full flex justify-center items-center">
-                                            <p class="text-purple-900 font-bold text-[12px] leading-snug card-text baseline-fix">หน่วยงานที่เกี่ยวข้อง<br>(OPD, ER และ<br>PCU หนองหาร)<br>แจ้งข้อมูลผ่าน GG sheets</p>
-                                        </div>
-                                        <div class="line-v anim flex-grow min-h-[20px] mt-1 mb-0 w-[3px]"></div>
-                                    </div>
-                                </div>
-                                <div class="w-[90%] flex h-[3px]">
-                                    <div class="flex-1 relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade"></div></div>
-                                    <div class="flex-1 relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade"></div></div>
-                                </div>
-                                <div class="line-v anim flex-grow min-h-[20px] w-[3px] mt-0 mb-0"></div>
-                            </div>
-                        </div>
-                        
-                        <div class="w-[95%] flex h-[3px]">
-                            <div class="flex-1 relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade"></div></div>
-                            <div class="flex-1 relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade"></div></div>
-                        </div>
-                        
-                        <div class="line-v anim h-6 mt-0 relative z-0"></div>
-                        <div class="arrow-down relative z-0"></div>
-                        
-                        <div class="bg-pink-100 border border-pink-300 rounded-[2rem] px-5 py-3 shadow-sm text-center w-[85%] z-10">
-                            <p class="text-pink-900 font-bold text-[15px] leading-snug card-text baseline-fix">เจ้าหน้าที่ซักประวัติ/อาการเบื้องต้น<br>และลงแบบคัดกรองสอบสวนโรคที่เกิดจาก PM2.5</p>
-                        </div>
-                        <div class="line-v anim h-6 mb-0 relative z-0"></div>
-                        
-                        <div class="w-[95%] flex h-[3px]">
-                            <div class="flex-[1] relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade"></div></div>
-                            <div class="flex-[1.2] relative"><div class="absolute top-0 left-0 right-0 h-[3px] bg-line draw-fade"></div></div>
-                            <div class="flex-[1] relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade"></div></div>
-                        </div>
-                        
-                        <div class="w-[95%] flex items-stretch relative z-10">
-                            <!-- Left -->
-                            <div class="flex-[1] flex flex-col items-center px-2">
-                                <div class="line-v anim h-4 mt-0 mb-1"></div>
-                                <div class="bg-white border-[3px] border-blue-800 rounded-[1.5rem] py-2 px-1 shadow-sm text-center w-full z-10 h-[60px] flex items-center justify-center">
-                                    <p class="text-blue-900 font-bold text-[13px] leading-tight card-text baseline-fix">กรณี<br>ไม่เข้าข่าย</p>
-                                </div>
-                                <div class="line-v anim h-4 my-1"></div>
-                                <div class="bg-white border-2 border-blue-800 rounded-lg p-2 shadow-sm text-center w-full flex-grow z-10 min-h-[50px] flex flex-col items-center justify-center">
-                                    <p class="text-blue-900 font-bold text-[13px] leading-snug card-text baseline-fix">ส่งตรวจคลินิก<br>ตามอาการของโรค</p>
-                                </div>
-                            </div>
-                            
-                            <!-- Middle -->
-                            <div class="flex-[1.2] flex flex-col items-center px-2">
-                                <div class="line-v anim h-4 mt-0 mb-1"></div>
-                                <div class="bg-orange-200 border-[3px] border-orange-400 rounded-[1.5rem] py-2 px-1 shadow-sm text-center w-full z-10 h-[60px] flex items-center justify-center shrink-0">
-                                    <p class="text-orange-900 font-bold text-[13px] leading-tight card-text baseline-fix">เข้าข่าย<br>อาการเล็กน้อย<br>/ปานกลาง</p>
-                                </div>
-                                <div class="line-v anim flex-grow mt-1 mb-0 w-[3px]"></div>
-                            </div>
-                            
-                            <!-- Right -->
-                            <div class="flex-[1] flex flex-col items-center px-2 relative">
-                                <div class="line-v anim h-4 mt-0 mb-1"></div>
-                                <div id="red-target" class="w-full relative z-[110] h-[60px]">
-                                    <div class="absolute -top-3 w-full h-[1px]"></div>
-                                    <div class="bg-red-200 border-[3px] border-red-500 rounded-full py-2 px-1 shadow-sm text-center w-full h-full flex items-center justify-center">
-                                        <p class="text-red-900 font-bold text-[13px] leading-tight card-text baseline-fix">ผู้ป่วย<br>อาการรุนแรง</p>
-                                    </div>
-                                </div>
-                                <div class="line-v anim h-4 my-1"></div>
-                                <div class="bg-red-500 rounded-md p-2 shadow-sm text-center w-[90%] z-10 flex flex-col justify-center">
-                                    <p class="text-white font-bold text-[13px] leading-tight card-text baseline-fix">ส่งเข้า<br>ห้องฉุกเฉิน</p>
-                                </div>
-                                <div class="line-v anim h-4 my-1"></div>
-                                <div id="er-refer-box" class="bg-red-500 rounded-md p-2 shadow-sm text-center w-[90%] flex items-center justify-center z-10 min-h-[30px] relative">
-                                    <p class="text-white font-bold text-[13px] leading-tight baseline-fix">Admit หรือ Refer</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="line-v anim h-14 relative z-0"></div>
-                        <div class="arrow-down relative z-0"></div>
-
-                        <!-- ================= CLINIC SECTION ================= -->
-                        <div class="w-full flex flex-col items-center relative z-20">
-                            <div class="bg-orange-300 border-[3px] border-orange-500 rounded-full px-8 py-3 shadow-md text-center w-fit max-w-[95%] z-10">
-                                <h3 class="text-orange-900 font-bold text-[18px] leading-tight mb-1 baseline-fix">ส่งเข้าคลินิกมลพิษเฉพาะ รพ.</h3>
-                                <p class="text-orange-800 font-bold text-[13px] baseline-fix">(กรณี รพ.สต./PCU หนองหาร ให้ส่งต่อ รพ.)</p>
-                            </div>
-                            
                             <div class="line-v anim h-6"></div>
-                            
-                            <div class="bg-orange-50 border-[2px] border-orange-200 rounded-lg px-6 py-3 shadow-sm text-center w-[85%] z-10">
-                                <p class="text-orange-900 font-bold text-[15px] leading-snug card-text baseline-fix">ซักประวัติ / ตรวจร่างกาย /<br>ตรวจทางห้องปฏิบัติการ<br>โดยแพทย์ / สหวิชาชีพ</p>
+                            <div class="arrow-down"></div>
+
+                            <!-- Telemedicine Box -->
+                            <div class="flow-card card-blue-soft bg-blue-50 border-2 border-blue-200 rounded-2xl px-6 py-3.5 shadow-sm text-center w-fit max-w-[92%] z-10">
+                                <p class="text-blue-900 font-semibold text-[16px] leading-snug card-text">
+                                    ผ่านระบบหมอพร้อม/<br>telemedicine ของโรงพยาบาล
+                                </p>
                             </div>
-                            
+
                             <div class="line-v anim h-6"></div>
-                            
-                            <div class="bg-orange-200 border-[2px] border-orange-300 rounded-lg px-10 py-2 shadow-sm text-center w-fit z-10">
-                                <p class="text-orange-900 font-bold text-[16px] baseline-fix">วางแผนการรักษา</p>
+                            <div class="arrow-down"></div>
+
+                            <!-- Screening Box -->
+                            <div class="flow-card card-blue-mid bg-blue-200 border-2 border-blue-300 rounded-full px-9 py-2.5 shadow-sm text-center w-fit z-10">
+                                <p class="text-blue-950 font-bold text-[16px]">ทำการคัดกรอง</p>
                             </div>
+
+                            <div class="line-v anim h-7"></div>
+
+                            <!-- 2-Way Horizontal Split Bar -->
+                            <div class="w-[92%] flex h-[3px]">
+                                <div class="flex-1 relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade"></div></div>
+                                <div class="flex-1 relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade"></div></div>
+                            </div>
+
+                            <!-- 2-Way Branches -->
+                            <div class="w-[92%] flex items-stretch">
+                                <!-- Left Sub-Branch: ไม่เข้าข่าย/อาการเล็กน้อย -->
+                                <div class="flex-1 flex flex-col items-center px-2">
+                                    <div class="line-v anim h-5"></div>
+                                    <div class="arrow-down"></div>
+                                    <div class="flow-card card-green-soft bg-green-50 border-[2.5px] border-green-600 rounded-2xl py-2.5 px-2 shadow-sm text-center w-full z-10">
+                                        <p class="text-green-900 font-bold text-[14px] leading-snug card-text">ไม่เข้าข่าย/<br>อาการเล็กน้อย</p>
+                                    </div>
+                                    <div class="line-v anim h-5"></div>
+                                    <div class="arrow-down"></div>
+                                    <div class="flow-card card-white-green bg-white border-2 border-green-500 rounded-2xl p-3.5 shadow-sm text-center w-full flex-grow z-10 min-h-[108px] flex items-center justify-center">
+                                        <p class="text-green-800 font-semibold text-[14px] leading-relaxed card-text">
+                                            ให้คำแนะนำ<br>การปฏิบัติตัว<br>และส่งต่อ<br>ทีม 3 หมอ
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <!-- Right Sub-Branch: เข้าข่ายมีอาการที่สงสัย -->
+                                <div class="flex-1 flex flex-col items-center px-2">
+                                    <div class="line-v anim h-5"></div>
+                                    <div class="arrow-down"></div>
+                                    <div class="flow-card card-emerald-mid bg-emerald-200 border-2 border-emerald-500 rounded-2xl py-2.5 px-2 shadow-sm text-center w-full z-10">
+                                        <p class="text-emerald-950 font-bold text-[14px] leading-snug card-text">เข้าข่าย<br>มีอาการที่สงสัย</p>
+                                    </div>
+                                    <div class="line-v anim h-5"></div>
+                                    <div class="arrow-down"></div>
+                                    <div id="suspect-container" class="flow-card card-emerald-box bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3 shadow-sm text-left w-full flex-grow relative z-10 flex flex-col justify-between gap-2.5">
+                                        <p class="text-emerald-950 font-semibold text-[13px] leading-snug card-text">
+                                            1. ส่งต่อเข้ารับบริการ<br>ที่รพ./รพ.สต./PCU หนองหาร
+                                        </p>
+                                        <div id="red-source" class="card-red-soft bg-red-100 text-red-900 border-2 border-red-400 px-2.5 py-1.5 rounded-xl text-[13px] font-bold leading-snug inline-block shadow-sm relative z-[110] w-full">
+                                            <span>2. ถ้าอาการรุนแรง<br>ประสาน 1669</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ================= RIGHT COLUMN (สายงานที่ 2 & 3 + คลินิกมลพิษ) ================= -->
+                        <div id="right-column" class="w-[62%] flex flex-col items-center mt-0 relative flow-path pop-in" style="animation-delay: 0.2s;" onclick="handleColumnClick(event, this)">
                             
-                            <div class="line-v anim h-6 mb-0"></div>
-                            
-                            <div class="w-[90%] flex flex-col items-center relative z-10">
-                                <div class="w-full flex h-[3px]">
-                                    <div class="flex-[1] relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade"></div></div>
-                                    <div class="flex-[1] relative"><div class="absolute top-0 left-0 right-0 h-[3px] bg-line draw-fade"></div></div>
-                                    <div class="flex-[1] relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade"></div></div>
-                                </div>
-                                
-                                <div class="w-full flex items-stretch">
-                                    <div class="flex-1 flex flex-col items-center px-2">
-                                        <div class="line-v anim h-4 mt-0 mb-1"></div>
-                                        <div class="bg-orange-200 border-[2px] border-orange-300 rounded-md p-2 shadow-sm text-center w-full flex-grow flex items-center justify-center relative z-10 min-h-[40px]">
-                                            <p class="text-orange-900 font-bold text-[14px] baseline-fix">ให้ยากลับบ้าน</p>
+                            <!-- Top Row: Step 2 & Step 3 -->
+                            <div class="w-[96%] flex items-stretch gap-0 relative z-10">
+                                <!-- Col 2: เข้ารับบริการ -->
+                                <div class="flex-1 flex flex-col items-center relative px-2">
+                                    <div class="flow-card card-pink-soft flex items-center justify-center gap-3 bg-pink-50 border-2 border-pink-300 rounded-full pl-2.5 pr-5 py-2 shadow-sm z-10 w-fit">
+                                        <div class="bg-pink-600 text-white rounded-full shrink-0 shadow-inner flex items-center justify-center font-bold text-xl" style="width: 40px; height: 40px;">
+                                            2
                                         </div>
-                                        <div class="line-v anim flex-grow min-h-[20px] mt-1 mb-0 w-[3px]"></div>
+                                        <h3 class="text-pink-950 font-bold text-[15px] leading-snug text-left whitespace-nowrap">
+                                            เข้ารับบริการ<br>ที่รพ./รพ.สต./PCU หนองหาร
+                                        </h3>
                                     </div>
-                                    <div class="flex-1 flex flex-col items-center px-2">
-                                        <div class="line-v anim h-4 mt-0 mb-1"></div>
-                                        <div class="bg-orange-200 border-[2px] border-orange-300 rounded-md p-2 shadow-sm text-center w-full flex-grow flex items-center justify-center relative z-10 min-h-[40px]">
-                                            <p class="text-orange-900 font-bold text-[14px] leading-tight baseline-fix">Admit<br>ให้การรักษา</p>
+                                    <div class="line-v anim flex-grow min-h-[40px] w-[3px]"></div>
+                                </div>
+
+                                <!-- Col 3: การเฝ้าระวัง -->
+                                <div class="flex-1 flex flex-col items-center relative px-2">
+                                    <div class="flow-card card-purple-soft flex items-center justify-center gap-3 bg-purple-50 border-2 border-purple-400 rounded-full pl-2.5 pr-6 py-2 shadow-sm z-10 w-fit">
+                                        <div class="bg-purple-600 text-white rounded-full shrink-0 shadow-inner flex items-center justify-center font-bold text-xl" style="width: 40px; height: 40px;">
+                                            3
                                         </div>
-                                        <div class="line-v anim flex-grow min-h-[20px] mt-1 mb-0 w-[3px]"></div>
+                                        <h3 class="text-purple-950 font-bold text-xl text-center whitespace-nowrap">การเฝ้าระวัง</h3>
                                     </div>
-                                    <div class="flex-1 flex flex-col items-center px-2">
-                                        <div class="line-v anim h-4 mt-0 mb-1"></div>
-                                        <div class="bg-orange-200 border-[2px] border-orange-300 rounded-md p-2 shadow-sm text-center w-full flex-grow flex items-center justify-center relative z-10 min-h-[40px]">
-                                            <p class="text-orange-900 font-bold text-[14px] baseline-fix">ส่ง REFER</p>
+
+                                    <div class="line-v anim h-6"></div>
+
+                                    <!-- Col 3 Split Bar -->
+                                    <div class="w-[92%] flex h-[3px]">
+                                        <div class="flex-1 relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade"></div></div>
+                                        <div class="flex-1 relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade"></div></div>
+                                    </div>
+
+                                    <!-- Col 3 Sub-Cards -->
+                                    <div class="w-[92%] flex items-stretch">
+                                        <div class="flex-1 flex flex-col items-center px-1.5">
+                                            <div class="line-v anim h-4"></div>
+                                            <div class="arrow-down"></div>
+                                            <div class="flow-card card-purple-soft bg-purple-50 border-2 border-purple-300 rounded-2xl p-2.5 shadow-sm text-center w-full h-full flex justify-center items-center">
+                                                <p class="text-purple-950 font-semibold text-[12.5px] leading-snug card-text">
+                                                    ดึง ICD-10 โรค<br>ที่เกี่ยวข้องกับการ<br>สัมผัส PM2.5
+                                                </p>
+                                            </div>
+                                            <div class="line-v anim flex-grow min-h-[20px] w-[3px]"></div>
                                         </div>
-                                        <div class="line-v anim flex-grow min-h-[20px] mt-1 mb-0 w-[3px]"></div>
+                                        <div class="flex-1 flex flex-col items-center px-1.5">
+                                            <div class="line-v anim h-4"></div>
+                                            <div class="arrow-down"></div>
+                                            <div class="flow-card card-purple-soft bg-purple-50 border-2 border-purple-300 rounded-2xl p-2.5 shadow-sm text-center w-full h-full flex justify-center items-center">
+                                                <p class="text-purple-950 font-semibold text-[12.5px] leading-snug card-text">
+                                                    หน่วยงานที่เกี่ยวข้อง<br>(OPD, ER และ<br>PCU หนองหาร)<br>แจ้งข้อมูลผ่าน GG sheets
+                                                </p>
+                                            </div>
+                                            <div class="line-v anim flex-grow min-h-[20px] w-[3px]"></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Col 3 Merge Bar -->
+                                    <div class="w-[92%] flex h-[3px]">
+                                        <div class="flex-1 relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade"></div></div>
+                                        <div class="flex-1 relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade"></div></div>
+                                    </div>
+                                    <div class="line-v anim flex-grow min-h-[20px] w-[3px]"></div>
+                                </div>
+                            </div>
+
+                            <!-- Merge Bar Between Col 2 & Col 3 -->
+                            <div class="w-[96%] flex h-[3px]">
+                                <div class="flex-1 relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade"></div></div>
+                                <div class="flex-1 relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade"></div></div>
+                            </div>
+
+                            <div class="line-v anim h-6 relative z-0"></div>
+                            <div class="arrow-down relative z-0"></div>
+
+                            <!-- Triage / Initial Screening Box -->
+                            <div id="triage-box" class="flow-card card-pink-mid bg-pink-100 border-2 border-pink-300 rounded-2xl px-6 py-3.5 shadow-sm text-center w-[86%] z-10">
+                                <p class="text-pink-950 font-bold text-[15.5px] leading-snug card-text">
+                                    เจ้าหน้าที่ซักประวัติ/อาการเบื้องต้น<br>และลงแบบคัดกรองสอบสวนโรคที่เกิดจาก PM2.5
+                                </p>
+                            </div>
+
+                            <!-- เว้นระยะเส้นแนวตั้งให้เพียงพอเพื่อให้เส้นสีแดงวิ่งผ่านได้สวยงามไม่ทับกล่อง -->
+                            <div class="line-v anim h-10 relative z-0"></div>
+
+                            <!-- 3-Way Horizontal Split Bar -->
+                            <div id="triage-split-bar" class="w-[95%] flex h-[3px]">
+                                <div class="flex-[1] relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade"></div></div>
+                                <div class="flex-[1.2] relative"><div class="absolute top-0 left-0 right-0 h-[3px] bg-line draw-fade"></div></div>
+                                <div class="flex-[1] relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade"></div></div>
+                            </div>
+
+                            <!-- 3-Way Severity Classification -->
+                            <div class="w-[95%] flex items-stretch relative z-10">
+                                <!-- Left: ไม่เข้าข่าย -->
+                                <div class="flex-[1] flex flex-col items-center px-2">
+                                    <div class="line-v anim h-5"></div>
+                                    <div class="arrow-down"></div>
+                                    <div class="flow-card card-white-blue bg-white border-[2.5px] border-blue-800 rounded-2xl py-2 px-2 shadow-sm text-center w-full z-10 min-h-[64px] flex items-center justify-center">
+                                        <p class="text-blue-950 font-bold text-[13.5px] leading-tight card-text">กรณี<br>ไม่เข้าข่าย</p>
+                                    </div>
+                                    <div class="line-v anim h-5"></div>
+                                    <div class="arrow-down"></div>
+                                    <div class="flow-card card-white-blue bg-white border-2 border-blue-700 rounded-2xl p-3 shadow-sm text-center w-full flex-grow z-10 min-h-[76px] flex flex-col items-center justify-center">
+                                        <p class="text-blue-950 font-semibold text-[13.5px] leading-snug card-text">ส่งตรวจคลินิก<br>ตามอาการของโรค</p>
                                     </div>
                                 </div>
-                                
-                                <div class="w-full flex h-[3px]">
-                                    <div class="flex-[1] relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade"></div></div>
-                                    <div class="flex-[1] relative"><div class="absolute top-0 left-0 right-0 h-[3px] bg-line draw-fade"></div></div>
-                                    <div class="flex-[1] relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade"></div></div>
+
+                                <!-- Middle: เข้าข่ายอาการเล็กน้อย/ปานกลาง -->
+                                <div class="flex-[1.2] flex flex-col items-center px-2">
+                                    <div class="line-v anim h-5"></div>
+                                    <div class="arrow-down"></div>
+                                    <div class="flow-card card-orange-mid bg-orange-200 border-[2.5px] border-orange-500 rounded-2xl py-2 px-2 shadow-sm text-center w-full z-10 min-h-[64px] flex items-center justify-center shrink-0">
+                                        <p class="text-orange-950 font-bold text-[13.5px] leading-tight card-text">เข้าข่าย<br>อาการเล็กน้อย<br>/ปานกลาง</p>
+                                    </div>
+                                    <div class="line-v anim flex-grow w-[3px]"></div>
                                 </div>
-                                
-                                <div class="line-v anim h-8 mt-0 relative z-0"></div>
-                                <div class="arrow-down relative z-0"></div>
-                                
-                                <div class="w-full bg-blue-100 border-2 border-blue-300 rounded-xl p-4 shadow-md mt-1 relative z-10">
-                                    <div class="text-left w-full pl-6">
-                                        <ul class="text-blue-900 font-bold text-[14px] leading-relaxed space-y-1">
-                                            <li class="flex items-start baseline-fix"><span class="mr-1">1.</span> <span class="card-text">ให้คำปรึกษาก่อนกลับบ้าน</span></li>
-                                            <li class="flex items-start baseline-fix"><span class="mr-1">2.</span> <span class="card-text">เยี่ยมบ้านโดยทีม 3 หมอ และ อปท.</span></li>
-                                            <li class="flex items-start baseline-fix"><span class="mr-1">3.</span> <span class="card-text">ประเมินสภาพที่อยู่ซ้ำให้เหมาะสมกับผู้ป่วย</span></li>
-                                            <li class="flex items-start baseline-fix"><span class="mr-1">4.</span> <span class="card-text">ผู้ป่วยอาการคงที่ติดตามและสั่งยาผ่าน telemedicine เพื่อลดความเสี่ยงสัมผัสฝุ่น</span></li>
-                                        </ul>
+
+                                <!-- Right: ผู้ป่วยอาการรุนแรง -->
+                                <div class="flex-[1] flex flex-col items-center px-2 relative">
+                                    <div class="line-v anim h-5"></div>
+                                    <div class="arrow-down"></div>
+                                    <div id="red-target" class="w-full relative z-[110] min-h-[64px]">
+                                        <div class="flow-card card-red-soft bg-red-100 border-[2.5px] border-red-500 rounded-2xl py-2 px-2 shadow-sm text-center w-full h-full min-h-[64px] flex items-center justify-center">
+                                            <p class="text-red-900 font-bold text-[13.5px] leading-tight card-text">ผู้ป่วย<br>อาการรุนแรง</p>
+                                        </div>
+                                    </div>
+                                    <div class="line-v anim h-5"></div>
+                                    <div class="arrow-down"></div>
+                                    <div class="flow-card bg-red-600 border border-red-700 rounded-xl py-2.5 px-2 shadow-md text-center w-[92%] z-10 flex flex-col justify-center">
+                                        <p class="text-white font-bold text-[13.5px] leading-tight card-text">ส่งเข้า<br>ห้องฉุกเฉิน</p>
+                                    </div>
+                                    <div class="line-v anim h-5"></div>
+                                    <div class="arrow-down"></div>
+                                    <div id="er-refer-box" class="flow-card bg-red-600 border border-red-700 rounded-xl py-2.5 px-2 shadow-md text-center w-[92%] flex items-center justify-center z-10 min-h-[42px] relative">
+                                        <p class="text-white font-bold text-[13.5px] leading-tight">Admit หรือ Refer</p>
                                     </div>
                                 </div>
-                                
-                                <div class="line-v anim h-8 relative z-0"></div>
-                                <div class="arrow-down relative z-0"></div>
-                                
-                                <div id="disease-control-box" class="w-full bg-purple-100 border-[2px] border-purple-400 rounded-xl p-4 shadow-md mt-1 relative z-10 text-center flex flex-col justify-center">
-                                    <p class="text-purple-900 font-bold text-[15px] leading-snug card-text baseline-fix">
-                                        ทีมคลินิกมลพิษ แจ้งข้อมูลแก่ ควบคุมโรค (เพื่อซักประวัติ+รายงาน สสจ. ทราบ)<br>
+                            </div>
+
+                            <!-- เส้นเชื่อมต่อตรงลงสู่คลินิกมลพิษเฉพาะ รพ. -->
+                            <div class="line-v anim h-10 relative z-0"></div>
+                            <div class="arrow-down relative z-0"></div>
+
+                            <!-- ================= CLINIC SECTION ================= -->
+                            <div class="w-full flex flex-col items-center relative z-20">
+                                <!-- Pollution Clinic Hero Pill -->
+                                <div class="flow-card card-orange-hero bg-orange-300 border-[2.5px] border-orange-500 rounded-3xl px-8 py-3.5 shadow-md text-center w-fit max-w-[95%] z-10">
+                                    <h3 class="text-orange-950 font-bold text-[18px] leading-tight mb-1">
+                                        ส่งเข้าคลินิกมลพิษเฉพาะ รพ.
+                                    </h3>
+                                    <p class="text-orange-900 font-semibold text-[13.5px]">
+                                        (กรณี รพ.สต./PCU หนองหาร ให้ส่งต่อ รพ.)
                                     </p>
                                 </div>
+
+                                <div class="line-v anim h-6"></div>
+                                <div class="arrow-down"></div>
+
+                                <!-- Doctor / Multidisciplinary Examination -->
+                                <div class="flow-card card-orange-soft bg-orange-50 border-2 border-orange-300 rounded-2xl px-6 py-3.5 shadow-sm text-center w-[86%] z-10">
+                                    <p class="text-orange-950 font-semibold text-[15px] leading-snug card-text">
+                                        ซักประวัติ / ตรวจร่างกาย /<br>ตรวจทางห้องปฏิบัติการ<br>โดยแพทย์ / สหวิชาชีพ
+                                    </p>
+                                </div>
+
+                                <div class="line-v anim h-6"></div>
+                                <div class="arrow-down"></div>
+
+                                <!-- Treatment Planning -->
+                                <div class="flow-card card-orange-mid bg-orange-200 border-2 border-orange-400 rounded-full px-10 py-2.5 shadow-sm text-center w-fit z-10">
+                                    <p class="text-orange-950 font-bold text-[16px]">วางแผนการรักษา</p>
+                                </div>
+
+                                <div class="line-v anim h-6"></div>
+
+                                <!-- Treatment 3-Way Split & Merge -->
+                                <div class="w-[92%] flex flex-col items-center relative z-10">
+                                    <div class="w-full flex h-[3px]">
+                                        <div class="flex-[1] relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade"></div></div>
+                                        <div class="flex-[1] relative"><div class="absolute top-0 left-0 right-0 h-[3px] bg-line draw-fade"></div></div>
+                                        <div class="flex-[1] relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade"></div></div>
+                                    </div>
+
+                                    <div class="w-full flex items-stretch">
+                                        <div class="flex-1 flex flex-col items-center px-2">
+                                            <div class="line-v anim h-4"></div>
+                                            <div class="arrow-down"></div>
+                                            <div class="flow-card card-orange-mid bg-orange-100 border-2 border-orange-300 rounded-xl p-2.5 shadow-sm text-center w-full flex-grow flex items-center justify-center relative z-10 min-h-[52px]">
+                                                <p class="text-orange-950 font-bold text-[14px]">ให้ยากลับบ้าน</p>
+                                            </div>
+                                            <div class="line-v anim flex-grow min-h-[20px] w-[3px]"></div>
+                                        </div>
+                                        <div class="flex-1 flex flex-col items-center px-2">
+                                            <div class="line-v anim h-4"></div>
+                                            <div class="arrow-down"></div>
+                                            <div class="flow-card card-orange-mid bg-orange-100 border-2 border-orange-300 rounded-xl p-2.5 shadow-sm text-center w-full flex-grow flex items-center justify-center relative z-10 min-h-[52px]">
+                                                <p class="text-orange-950 font-bold text-[14px] leading-tight">Admit<br>ให้การรักษา</p>
+                                            </div>
+                                            <div class="line-v anim flex-grow min-h-[20px] w-[3px]"></div>
+                                        </div>
+                                        <div class="flex-1 flex flex-col items-center px-2">
+                                            <div class="line-v anim h-4"></div>
+                                            <div class="arrow-down"></div>
+                                            <div class="flow-card card-orange-mid bg-orange-100 border-2 border-orange-300 rounded-xl p-2.5 shadow-sm text-center w-full flex-grow flex items-center justify-center relative z-10 min-h-[52px]">
+                                                <p class="text-orange-950 font-bold text-[14px]">ส่ง REFER</p>
+                                            </div>
+                                            <div class="line-v anim flex-grow min-h-[20px] w-[3px]"></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="w-full flex h-[3px]">
+                                        <div class="flex-[1] relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade"></div></div>
+                                        <div class="flex-[1] relative"><div class="absolute top-0 left-0 right-0 h-[3px] bg-line draw-fade"></div></div>
+                                        <div class="flex-[1] relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade"></div></div>
+                                    </div>
+
+                                    <div class="line-v anim h-7 relative z-0"></div>
+                                    <div class="arrow-down relative z-0"></div>
+
+                                    <!-- Follow-up & Continuing Care Card -->
+                                    <div class="flow-card card-blue-soft w-full bg-blue-50 border-2 border-blue-300 rounded-2xl p-4 shadow-sm relative z-10">
+                                        <div class="text-left w-full px-3">
+                                            <ul class="text-blue-950 font-semibold text-[14.5px] leading-relaxed space-y-1.5">
+                                                <li class="flex items-start gap-2">
+                                                    <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-600 text-white text-xs font-bold shrink-0 mt-0.5">1</span>
+                                                    <span class="card-text">ให้คำปรึกษาก่อนกลับบ้าน</span>
+                                                </li>
+                                                <li class="flex items-start gap-2">
+                                                    <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-600 text-white text-xs font-bold shrink-0 mt-0.5">2</span>
+                                                    <span class="card-text">เยี่ยมบ้านโดยทีม 3 หมอ และ อปท.</span>
+                                                </li>
+                                                <li class="flex items-start gap-2">
+                                                    <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-600 text-white text-xs font-bold shrink-0 mt-0.5">3</span>
+                                                    <span class="card-text">ประเมินสภาพที่อยู่ซ้ำให้เหมาะสมกับผู้ป่วย</span>
+                                                </li>
+                                                <li class="flex items-start gap-2">
+                                                    <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-600 text-white text-xs font-bold shrink-0 mt-0.5">4</span>
+                                                    <span class="card-text">ผู้ป่วยอาการคงที่ติดตามและสั่งยาผ่าน telemedicine เพื่อลดความเสี่ยงสัมผัสฝุ่น</span>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </div>
+
+                                    <div class="line-v anim h-7 relative z-0"></div>
+                                    <div class="arrow-down relative z-0"></div>
+
+                                    <!-- Final Reporting Box: Disease Control -->
+                                    <div id="disease-control-box" class="flow-card card-purple-mid w-full bg-purple-100 border-2 border-purple-400 rounded-2xl p-4 shadow-md relative z-10 text-center flex flex-col justify-center">
+                                        <p class="text-purple-950 font-bold text-[15px] leading-snug card-text">
+                                            ทีมคลินิกมลพิษ แจ้งข้อมูลแก่ ควบคุมโรค (เพื่อซักประวัติ+รายงาน สสจ. ทราบ)
+                                        </p>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
-            </div> <!-- Capture-area ends -->
-        </div>
-    </div> <!-- Pan-container ends -->
+
+                    <!-- ================= LEGEND BAR (คำอธิบายเส้นเชื่อมโยง) ================= -->
+                    <div class="mt-10 pt-5 border-t border-slate-200/80 max-w-[1160px] mx-auto flex flex-wrap items-center justify-between gap-4 pop-in" style="animation-delay: 0.35s;">
+                        <div class="card-legend flex flex-wrap items-center gap-6 px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-600">
+                            <div class="flex items-center gap-2">
+                                <span class="inline-block w-7 h-[3px] rounded-full bg-slate-700"></span>
+                                <span>ลำดับขั้นตอนการให้บริการปกติ</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="inline-block w-7 h-[3.5px] rounded-full bg-red-600"></span>
+                                <span class="text-red-700">การส่งต่อเร่งด่วน (อาการรุนแรง / 1669)</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="inline-block w-7 h-0 border-t-[3.5px] border-dashed border-purple-600"></span>
+                                <span class="text-purple-700">การรายงานและแจ้งข้อมูลต่อเนื่องสู่ทีมควบคุมโรค</span>
+                            </div>
+                        </div>
+                        <div class="text-xs font-medium" style="color: var(--text-muted);">
+                            โรงพยาบาลสันทราย จังหวัดเชียงใหม่ • คลินิกมลพิษ PM 2.5
+                        </div>
+                    </div>
+
+                </div> <!-- End Capture Area -->
+            </div> <!-- End Flow Board -->
+        </div> <!-- End Zoom Stage -->
+    </div> <!-- End Pan Container -->
 
     <script>
+        /* =========================================================
+           GLOBAL STATE
+           ========================================================= */
+        let currentZoom = 1;
+        let isDragging = false;
+        let dragMoved = false;
+        let startX = 0, startY = 0, scrollLeft = 0, scrollTop = 0;
+        let toastTimer = null;
+
+        /* =========================================================
+           TOAST NOTIFICATION (แทน alert())
+           ========================================================= */
+        function showToast(message, type = 'info') {
+            const box = document.getElementById('toast-box');
+            const inner = document.getElementById('toast-inner');
+            const msg = document.getElementById('toast-msg');
+
+            msg.textContent = message;
+            inner.className = 'flex items-center gap-2.5 px-5 py-3 rounded-2xl shadow-xl text-sm font-semibold border ';
+            if (type === 'success') {
+                inner.className += 'bg-emerald-600 text-white border-emerald-500';
+            } else if (type === 'error') {
+                inner.className += 'bg-red-600 text-white border-red-500';
+            } else {
+                inner.className += 'bg-slate-900 text-white border-slate-700';
+            }
+
+            box.style.opacity = '1';
+            box.style.transform = 'translate(-50%, 0)';
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.style.opacity = '0';
+                box.style.transform = 'translate(-50%, 12px)';
+            }, 3000);
+        }
+
+        /* =========================================================
+           DARK MODE TOGGLE
+           ========================================================= */
         function toggleDarkMode() {
             const body = document.body;
             body.classList.toggle('dark-theme');
+            updateThemeIcon();
+        }
+
+        function updateThemeIcon() {
             const icon = document.getElementById('theme-icon');
-            if (body.classList.contains('dark-theme')) {
+            if (document.body.classList.contains('dark-theme')) {
                 icon.innerHTML = '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
             } else {
                 icon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
             }
         }
 
-        const slider = document.getElementById('pan-container');
-        let isDown = false; let startX, startY, scrollLeft, scrollTop;
+        /* =========================================================
+           RESPONSIVE ZOOM & STAGE SIZING
+           ========================================================= */
+        function applyZoom(scale) {
+            currentZoom = Math.min(1.4, Math.max(0.35, Number(scale.toFixed(2))));
+            const board = document.getElementById('flow-board');
+            const stage = document.getElementById('zoom-stage');
+            const label = document.getElementById('zoom-label');
 
-        slider.addEventListener('mousedown', (e) => {
-            if(e.target.closest('.pop-in') || e.target.tagName === 'BUTTON' || e.target.closest('a')) return;
-            isDown = true; slider.classList.add('grabbing');
-            startX = e.pageX - slider.offsetLeft; startY = e.pageY - slider.offsetTop;
-            scrollLeft = slider.scrollLeft; scrollTop = slider.scrollTop;
-        });
-        slider.addEventListener('mouseleave', () => { isDown = false; slider.classList.remove('grabbing'); });
-        slider.addEventListener('mouseup', () => { isDown = false; slider.classList.remove('grabbing'); });
-        slider.addEventListener('mousemove', (e) => {
-            if (!isDown) return;
-            e.preventDefault();
-            const x = e.pageX - slider.offsetLeft; const y = e.pageY - slider.offsetTop;
-            slider.scrollLeft = scrollLeft - ((x - startX) * 1.5); slider.scrollTop = scrollTop - ((y - startY) * 1.5);
+            board.style.transform = `scale(${currentZoom})`;
+            // ปรับขนาด stage ให้ตรงกับขนาดหลังย่อ/ขยาย เพื่อไม่ให้เกิดพื้นที่ว่างเกินจริง
+            const naturalHeight = board.offsetHeight;
+            stage.style.width = `${1280 * currentZoom}px`;
+            stage.style.height = `${naturalHeight * currentZoom}px`;
+
+            label.textContent = `${Math.round(currentZoom * 100)}%`;
+            drawFlowLines(false);
+        }
+
+        function adjustZoom(delta) {
+            applyZoom(currentZoom + delta);
+        }
+
+        function resetZoom(fitToScreen = false) {
+            if (fitToScreen) {
+                const availableWidth = window.innerWidth - 48;
+                const autoScale = availableWidth < 1280 ? Math.max(0.4, availableWidth / 1280) : 1;
+                applyZoom(autoScale);
+            } else {
+                applyZoom(1);
+            }
+        }
+
+        /* =========================================================
+           DRAG TO PAN (แยกแยะระหว่างคลิกกับลากอย่างแม่นยำ)
+           ========================================================= */
+        const panContainer = document.getElementById('pan-container');
+
+        panContainer.addEventListener('mousedown', (e) => {
+            if (e.target.closest('button') || e.target.closest('a')) return;
+            isDragging = true;
+            dragMoved = false;
+            panContainer.classList.add('grabbing');
+            startX = e.pageX - panContainer.offsetLeft;
+            startY = e.pageY - panContainer.offsetTop;
+            scrollLeft = panContainer.scrollLeft;
+            scrollTop = panContainer.scrollTop;
         });
 
-        function toggleFocus(element) {
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+            panContainer.classList.remove('grabbing');
+        });
+
+        panContainer.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            const x = e.pageX - panContainer.offsetLeft;
+            const y = e.pageY - panContainer.offsetTop;
+            const dx = x - startX;
+            const dy = y - startY;
+
+            // ถือว่าเป็นการลากเมื่อขยับเมาส์เกิน 5px
+            if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+                dragMoved = true;
+                e.preventDefault();
+                panContainer.scrollLeft = scrollLeft - (dx * 1.25);
+                panContainer.scrollTop = scrollTop - (dy * 1.25);
+            }
+        });
+
+        // คลิกที่พื้นหลังว่างเพื่อยกเลิกโหมดโฟกัส
+        panContainer.addEventListener('click', (e) => {
+            if (dragMoved) return;
+            if (!e.target.closest('.flow-path') && !e.target.closest('button') && !e.target.closest('a')) {
+                clearFocus();
+            }
+        });
+
+        // กดปุ่ม Escape เพื่อยกเลิกโฟกัส
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') clearFocus();
+        });
+
+        /* =========================================================
+           FOCUS HIGHLIGHT MODE
+           ========================================================= */
+        function handleColumnClick(event, element) {
+            if (dragMoved) return;
+            event.stopPropagation();
             const container = document.getElementById('main-flow-container');
             const allPaths = document.querySelectorAll('.flow-path');
+            const clearBtn = document.getElementById('clear-focus-btn');
+
             if (element.classList.contains('focused')) {
-                element.classList.remove('focused');
-                container.classList.remove('focus-active');
+                clearFocus();
             } else {
                 allPaths.forEach(el => el.classList.remove('focused'));
                 element.classList.add('focused');
                 container.classList.add('focus-active');
+                clearBtn.classList.remove('hidden');
+                clearBtn.classList.add('inline-flex');
             }
         }
 
-        // ====== ฟังก์ชันบันทึกภาพฉบับแก้ไขสมบูรณ์ ======
-        async function downloadImage() {
-            const btn = document.querySelector('button[onclick="downloadImage()"]');
-            const originalContent = btn.innerHTML;
-            btn.innerHTML = 'กำลังประมวลผล...';
-            
-            await document.fonts.ready;
-            
-            // หน้าจอโหลดดิ้ง
-            const overlay = document.createElement('div');
-            overlay.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;background:#ffffff;z-index:99999;display:flex;align-items:center;justify-content:center;';
-            overlay.innerHTML = '<h2 style="font-family:Sarabun; font-size: 1.5rem; color:#1e293b; font-weight:bold;">กำลังสร้างรูปภาพ กรุณารอสักครู่...</h2>';
-            document.body.appendChild(overlay);
-            
-            const panContainer = document.getElementById('pan-container');
-            const canvasBox = panContainer.querySelector('div');
-            const captureArea = document.getElementById('capture-area');
+        function clearFocus() {
+            const container = document.getElementById('main-flow-container');
+            const allPaths = document.querySelectorAll('.flow-path');
+            const clearBtn = document.getElementById('clear-focus-btn');
+            allPaths.forEach(el => el.classList.remove('focused'));
+            container.classList.remove('focus-active');
+            clearBtn.classList.add('hidden');
+            clearBtn.classList.remove('inline-flex');
+        }
 
-            // 1. เก็บค่าเดิมของหน้าจอเอาไว้
-            const origScrollLeft = panContainer.scrollLeft;
-            const origScrollTop = panContainer.scrollTop;
-            const origOverflow = panContainer.style.overflow;
-            const origHeight = panContainer.style.height;
-            const origBg = canvasBox.style.backgroundColor;
+        /* =========================================================
+           DYNAMIC SVG FLOW LINES (เส้นเชื่อมโยงโค้งมนระดับเวกเตอร์)
+           ========================================================= */
+        function buildRoundedOrthogonalPath(points, radius = 12) {
+            if (points.length < 2) return '';
+            let d = `M ${points[0].x} ${points[0].y}`;
 
-            // 2. ปลดล็อก Container ให้ html2canvas มองเห็นทั้งหมด (สำคัญมาก)
-            panContainer.scrollLeft = 0;
-            panContainer.scrollTop = 0;
-            panContainer.style.overflow = 'visible';
-            panContainer.style.height = 'auto';
-            canvasBox.style.backgroundColor = '#ffffff';
+            for (let i = 1; i < points.length - 1; i++) {
+                const prev = points[i - 1];
+                const curr = points[i];
+                const next = points[i + 1];
 
-            // 3. ถอดคลาสแอนิเมชันออกทั้งหมด เพื่อไม่ให้ภาพโปร่งแสง (Opacity: 0)
-            const animatedEls = document.querySelectorAll('.pop-in, .draw-fade, .line-v');
-            animatedEls.forEach(el => {
-                el.dataset.origClass = el.className; // จำคลาสเดิมไว้
-                el.classList.remove('pop-in', 'draw-fade', 'anim');
-                el.style.opacity = '1';
-                el.style.transform = 'none';
-                el.style.animation = 'none';
-            });
+                const v1x = curr.x - prev.x;
+                const v1y = curr.y - prev.y;
+                const len1 = Math.hypot(v1x, v1y);
 
-            // วาดเส้นแดง/ม่วง แบบไม่ใช้แอนิเมชัน
-            drawFlowLines(true);
-            
-            // 4. รอให้เบราว์เซอร์เตรียม DOM ให้เสร็จก่อนถ่าย
-            setTimeout(() => {
-                html2canvas(captureArea, {
-                    scale: 3, 
-                    backgroundColor: "#ffffff", 
-                    useCORS: true, 
-                    logging: false,
-                    windowWidth: 1280
-                }).then(canvas => {
-                    // คืนค่าหน้าจอให้เหมือนเดิม
-                    panContainer.style.overflow = origOverflow;
-                    panContainer.style.height = origHeight;
-                    canvasBox.style.backgroundColor = origBg;
-                    panContainer.scrollLeft = origScrollLeft;
-                    panContainer.scrollTop = origScrollTop;
-                    
-                    animatedEls.forEach(el => {
-                        if (el.dataset.origClass) {
-                            el.className = el.dataset.origClass;
-                            el.style.opacity = '';
-                            el.style.transform = '';
-                            el.style.animation = '';
-                        }
-                    });
-                    
-                    drawFlowLines(false);
-                    document.body.removeChild(overlay);
-                    btn.innerHTML = originalContent;
+                const v2x = next.x - curr.x;
+                const v2y = next.y - curr.y;
+                const len2 = Math.hypot(v2x, v2y);
 
-                    // ทริกเกอร์โหลดภาพ
-                    const link = document.createElement('a'); 
-                    link.download = 'PM25_Flow.png'; 
-                    link.href = canvas.toDataURL('image/png', 1.0); 
-                    link.click();
-                }).catch(err => {
-                    console.error(err); 
-                    document.body.removeChild(overlay);
-                    btn.innerHTML = originalContent; 
-                    alert("เกิดข้อผิดพลาดในการบันทึกรูปภาพ");
-                });
-            }, 600); 
+                const r = Math.min(radius, len1 / 2, len2 / 2);
+
+                const p1x = curr.x - (v1x / len1) * r;
+                const p1y = curr.y - (v1y / len1) * r;
+
+                const p2x = curr.x + (v2x / len2) * r;
+                const p2y = curr.y + (v2y / len2) * r;
+
+                d += ` L ${p1x} ${p1y} Q ${curr.x} ${curr.y} ${p2x} ${p2y}`;
+            }
+
+            const last = points[points.length - 1];
+            d += ` L ${last.x} ${last.y}`;
+            return d;
         }
 
         function drawFlowLines(isCapture = false) {
-            const linesContainer = document.getElementById('dynamic-lines-container');
-            const container = document.getElementById('main-flow-container');
-            
-            if(linesContainer && container) {
+            try {
+                const svg = document.getElementById('dynamic-lines-svg');
+                const container = document.getElementById('main-flow-container');
+                if (!svg || !container) return;
+
                 const contRect = container.getBoundingClientRect();
+                const scaleX = contRect.width / container.offsetWidth || 1;
+                const scaleY = contRect.height / container.offsetHeight || 1;
+
+                // กำหนดขนาดพิกเซลจริงให้ SVG เพื่อให้ html2canvas เรนเดอร์ได้แม่นยำ 100%
+                svg.setAttribute('width', container.offsetWidth);
+                svg.setAttribute('height', container.offsetHeight);
+                svg.setAttribute('viewBox', `0 0 ${container.offsetWidth} ${container.offsetHeight}`);
+
                 const getRelRect = (el) => {
                     const rect = el.getBoundingClientRect();
-                    return { top: rect.top - contRect.top, bottom: rect.bottom - contRect.top, left: rect.left - contRect.left, right: rect.right - contRect.left, width: rect.width, height: rect.height };
+                    return {
+                        top: (rect.top - contRect.top) / scaleY,
+                        bottom: (rect.bottom - contRect.top) / scaleY,
+                        left: (rect.left - contRect.left) / scaleX,
+                        right: (rect.right - contRect.left) / scaleX,
+                        width: rect.width / scaleX,
+                        height: rect.height / scaleY
+                    };
                 };
 
-                // ถ้าอยู่ในโหมด capture จะบังคับให้ opacity 1 เสมอ ไม่งั้นเส้นจะล่องหน
-                const getAnim = (delay) => isCapture ? 'opacity: 1 !important; animation: none !important;' : `opacity: 0; animation: popInAnim 0.5s ease ${delay}s forwards;`;
-
+                // 1. เส้นสีแดง: 2. ถ้าอาการรุนแรง ประสาน 1669 -> ผู้ป่วยอาการรุนแรง
                 const redSrc = document.getElementById('red-source');
                 const redTgt = document.getElementById('red-target');
-                const suspectCont = document.getElementById('suspect-container'); 
-                if (redSrc && redTgt && suspectCont) {
-                    const rSrcRect = getRelRect(redSrc); const rTgtRect = getRelRect(redTgt); const suspectRect = getRelRect(suspectCont);
-                    const rStartX = rSrcRect.right; const rStartY = rSrcRect.top + (rSrcRect.height / 2);
-                    const rEndX = rTgtRect.left + (rTgtRect.width / 2); const rEndY = rTgtRect.top - 4; 
-                    const gutterX = suspectRect.right + 30; const safeY = rEndY - 25;
-                    
-                    document.getElementById('red-seg-1').style.cssText = `left: ${rStartX}px; top: ${rStartY - 2}px; width: ${gutterX - rStartX}px; height: 4px; ${getAnim(0.6)}`;
-                    document.getElementById('red-seg-2').style.cssText = `left: ${gutterX - 2}px; top: ${Math.min(rStartY, safeY) - 2}px; width: 4px; height: ${Math.abs(safeY - rStartY) + 4}px; ${getAnim(0.7)}`;
-                    document.getElementById('red-seg-3').style.cssText = `left: ${Math.min(gutterX, rEndX) - 2}px; top: ${safeY - 2}px; width: ${Math.abs(rEndX - gutterX) + 4}px; height: 4px; ${getAnim(0.8)}`;
-                    document.getElementById('red-seg-4').style.cssText = `left: ${rEndX - 2}px; top: ${safeY - 2}px; width: 4px; height: ${Math.max(0, (rEndY - 10) - (safeY - 2))}px; ${getAnim(0.9)}`;
-                    document.getElementById('red-arrow').style.cssText = `left: ${rEndX - 6}px; top: ${rEndY - 10}px; ${getAnim(1.0)}`;
+                const suspectCont = document.getElementById('suspect-container');
+                const triageBox = document.getElementById('triage-box');
+                const splitBar = document.getElementById('triage-split-bar');
+
+                if (redSrc && redTgt && suspectCont && triageBox && splitBar) {
+                    const rSrc = getRelRect(redSrc);
+                    const rTgt = getRelRect(redTgt);
+                    const rSus = getRelRect(suspectCont);
+                    const rTriage = getRelRect(triageBox);
+                    const rSplit = getRelRect(splitBar);
+
+                    const startX = rSrc.right;
+                    const startY = rSrc.top + (rSrc.height / 2);
+
+                    // วิ่งเข้าช่องว่างระหว่างคอลัมน์ซ้าย-ขวา
+                    const gutterX = rSus.right + 26;
+                    // วิ่งผ่านกึ่งกลางช่องว่างใต้กล่องซักประวัติ (ไม่ทับข้อความหรือเส้นแยก)
+                    const safeY = (rTriage.bottom + rSplit.top) / 2;
+                    // ชี้เข้าด้านบนเยื้องซ้ายของกล่อง "ผู้ป่วยอาการรุนแรง" เพื่อไม่ชนกับเส้นสีดำตรงกลาง
+                    const endX = rTgt.left + (rTgt.width * 0.24);
+                    const endY = rTgt.top - 9;
+
+                    const redPoints = [
+                        { x: startX, y: startY },
+                        { x: gutterX, y: startY },
+                        { x: gutterX, y: safeY },
+                        { x: endX, y: safeY },
+                        { x: endX, y: endY }
+                    ];
+
+                    document.getElementById('red-path').setAttribute('d', buildRoundedOrthogonalPath(redPoints, 12));
+                    // หัวลูกศรชี้ลง
+                    const tipY = rTgt.top - 1;
+                    document.getElementById('red-arrowhead').setAttribute(
+                        'points',
+                        `${endX - 6},${tipY - 10} ${endX + 6},${tipY - 10} ${endX},${tipY}`
+                    );
                 }
 
+                // 2. เส้นประสีม่วง: Admit หรือ Refer -> แจ้งข้อมูลแก่ควบคุมโรค
                 const referBox = document.getElementById('er-refer-box');
                 const dcBox = document.getElementById('disease-control-box');
-                const rightCol = document.getElementById('right-column'); 
+                const rightCol = document.getElementById('right-column');
+
                 if (referBox && dcBox && rightCol) {
-                    const refRect = getRelRect(referBox); const dcRect = getRelRect(dcBox); const rightColRect = getRelRect(rightCol);
-                    const pStartX = refRect.right; const pStartY = refRect.top + (refRect.height / 2);
-                    const pEndX = dcRect.right; const pEndY = dcRect.top + (dcRect.height / 2);
-                    const pGutterX = rightColRect.right + 30; 
-                    
-                    document.getElementById('purp-seg-1').style.cssText = `left: ${pStartX}px; top: ${pStartY - 2}px; width: ${pGutterX - pStartX}px; height: 0px; ${getAnim(0.6)}`;
-                    document.getElementById('purp-seg-2').style.cssText = `left: ${pGutterX - 2}px; top: ${pStartY - 2}px; width: 0px; height: ${pEndY - pStartY + 4}px; ${getAnim(0.7)}`;
-                    document.getElementById('purp-seg-3').style.cssText = `left: ${pEndX + 12}px; top: ${pEndY - 2}px; width: ${pGutterX - pEndX - 12}px; height: 0px; ${getAnim(0.8)}`;
-                    document.getElementById('purp-arrow').style.cssText = `left: ${pEndX + 2}px; top: ${pEndY - 6}px; ${getAnim(0.9)}`;
+                    const rRef = getRelRect(referBox);
+                    const rDc = getRelRect(dcBox);
+                    const rRight = getRelRect(rightCol);
+
+                    const pStartX = rRef.right;
+                    const pStartY = rRef.top + (rRef.height / 2);
+                    const pEndX = rDc.right + 10;
+                    const pEndY = rDc.top + (rDc.height / 2);
+                    const pGutterX = Math.max(rRight.right, rDc.right) + 22;
+
+                    const purplePoints = [
+                        { x: pStartX, y: pStartY },
+                        { x: pGutterX, y: pStartY },
+                        { x: pGutterX, y: pEndY },
+                        { x: pEndX, y: pEndY }
+                    ];
+
+                    document.getElementById('purple-path').setAttribute('d', buildRoundedOrthogonalPath(purplePoints, 14));
+                    // หัวลูกศรชี้ซ้ายเข้าด้านข้างกล่องควบคุมโรค
+                    const tipX = rDc.right + 2;
+                    document.getElementById('purple-arrowhead').setAttribute(
+                        'points',
+                        `${tipX + 10},${pEndY - 6} ${tipX + 10},${pEndY + 6} ${tipX},${pEndY}`
+                    );
                 }
+            } catch (err) {
+                console.error('Error drawing flow lines:', err);
             }
         }
-        
-        window.addEventListener('resize', () => drawFlowLines(false));
-        window.onload = function() { setTimeout(() => drawFlowLines(false), 100); setTimeout(() => drawFlowLines(false), 500); };
+
+        /* =========================================================
+           DOWNLOAD HIGH-RES PNG (แก้ไขบั๊กโหมดมืด, ซูม และโฟกัส)
+           ========================================================= */
+        async function downloadImage() {
+            const btn = document.getElementById('download-btn');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span>กำลังสร้างไฟล์ภาพ...</span>';
+
+            // แสดง Overlay ระหว่างประมวลผล
+            const overlay = document.createElement('div');
+            overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.72);backdrop-filter:blur(4px);z-index:99999;display:flex;align-items:center;justify-content:center;';
+            overlay.innerHTML = '<div style="background:#ffffff;color:#1e293b;padding:24px 36px;border-radius:20px;box-shadow:0 20px 40px rgba(0,0,0,0.25);font-family:\'Chakra Petch\',sans-serif;font-weight:700;font-size:1.15rem;">กำลังเรนเดอร์รูปภาพความละเอียดสูง กรุณารอสักครู่...</div>';
+            document.body.appendChild(overlay);
+
+            // เก็บสถานะเดิมทั้งหมดเพื่อคืนค่ากลับหลังบันทึกเสร็จ
+            const wasDark = document.body.classList.contains('dark-theme');
+            const prevZoom = currentZoom;
+            const prevScrollLeft = panContainer.scrollLeft;
+            const prevScrollTop = panContainer.scrollTop;
+            const board = document.getElementById('flow-board');
+            const captureArea = document.getElementById('capture-area');
+            const animatedEls = document.querySelectorAll('.pop-in, .draw-fade, .line-v');
+
+            try {
+                await document.fonts.ready;
+
+                // 1. สลับเป็นโหมดสว่าง + ล้างโฟกัส + ตั้งซูม 100% ชั่วคราว เพื่อให้ได้ภาพโปสเตอร์คมชัดพื้นหลังขาว
+                if (wasDark) document.body.classList.remove('dark-theme');
+                clearFocus();
+                applyZoom(1);
+
+                panContainer.scrollLeft = 0;
+                panContainer.scrollTop = 0;
+
+                // 2. หยุดแอนิเมชันชั่วคราวเพื่อให้ทุกองค์ประกอบทึบแสง 100%
+                animatedEls.forEach(el => {
+                    el.dataset.origClass = el.className;
+                    el.classList.remove('pop-in', 'draw-fade', 'anim');
+                    el.style.opacity = '1';
+                    el.style.transform = 'none';
+                    el.style.animation = 'none';
+                });
+
+                // 3. วาดเส้น SVG ใหม่ที่ขนาด 100% แล้วรอเบราว์เซอร์จัดเรียงเลย์เอาต์
+                drawFlowLines(true);
+                await new Promise(resolve => setTimeout(resolve, 350));
+
+                // 4. จับภาพความละเอียดสูง (scale: 3)
+                const canvas = await html2canvas(captureArea, {
+                    scale: 3,
+                    backgroundColor: '#ffffff',
+                    useCORS: true,
+                    logging: false,
+                    width: 1280,
+                    windowWidth: 1280
+                });
+
+                const link = document.createElement('a');
+                link.download = 'Sansai_Hospital_PM25_Flow.png';
+                link.href = canvas.toDataURL('image/png', 1.0);
+                link.click();
+
+                showToast('ดาวน์โหลดรูปภาพ Flow สำเร็จแล้ว!', 'success');
+            } catch (err) {
+                console.error('Export PNG failed:', err);
+                showToast('เกิดข้อผิดพลาดในการบันทึกรูปภาพ กรุณาลองใหม่อีกครั้ง', 'error');
+            } finally {
+                // คืนค่าสถานะหน้าจอทั้งหมดให้เหมือนเดิมเสมอ
+                animatedEls.forEach(el => {
+                    if (el.dataset.origClass) {
+                        el.className = el.dataset.origClass;
+                        el.style.opacity = '';
+                        el.style.transform = '';
+                        el.style.animation = '';
+                    }
+                });
+                if (wasDark) document.body.classList.add('dark-theme');
+                applyZoom(prevZoom);
+                panContainer.scrollLeft = prevScrollLeft;
+                panContainer.scrollTop = prevScrollTop;
+                drawFlowLines(false);
+
+                if (overlay.parentNode) document.body.removeChild(overlay);
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+            }
+        }
+
+        /* =========================================================
+           INITIALIZATION & RESIZE LISTENERS
+           ========================================================= */
+        window.addEventListener('resize', () => {
+            drawFlowLines(false);
+        });
+
+        window.onload = async function () {
+            try {
+                await document.fonts.ready;
+            } catch (e) { /* fallback */ }
+
+            // ปรับขนาดให้พอดีกับหน้าจออัตโนมัติหากเปิดบนจอที่เล็กกว่า 1280px
+            resetZoom(true);
+            setTimeout(() => drawFlowLines(false), 120);
+            setTimeout(() => drawFlowLines(false), 500);
+        };
     </script>
 </body>
 </html>
