@@ -46,6 +46,16 @@
             --toolbar-border: #e2e8f0;
             --toolbar-text: #334155;
             --dot-pattern: rgba(148, 163, 184, 0.22);
+
+            /* สีเส้นและแสงเรืองแสงเมื่ออยู่ในโหมดโฟกัสเส้นทาง */
+            --active-line: #0284c7;
+            --active-line-glow: rgba(2, 132, 199, 0.55);
+            --active-line-red: #dc2626;
+            --active-line-red-glow: rgba(220, 38, 38, 0.6);
+            --active-line-orange: #ea580c;
+            --active-line-orange-glow: rgba(234, 88, 12, 0.55);
+            --active-line-purple: #9333ea;
+            --active-line-purple-glow: rgba(147, 51, 234, 0.6);
         }
 
         body.dark-theme {
@@ -62,6 +72,15 @@
             --toolbar-border: #334155;
             --toolbar-text: #e2e8f0;
             --dot-pattern: rgba(148, 163, 184, 0.12);
+
+            --active-line: #38bdf8;
+            --active-line-glow: rgba(56, 189, 248, 0.78);
+            --active-line-red: #f87171;
+            --active-line-red-glow: rgba(248, 113, 113, 0.8);
+            --active-line-orange: #fb923c;
+            --active-line-orange-glow: rgba(251, 146, 60, 0.78);
+            --active-line-purple: #c084fc;
+            --active-line-purple-glow: rgba(192, 132, 252, 0.8);
         }
 
         * {
@@ -92,14 +111,14 @@
 
         .bg-line {
             background-color: var(--line-color);
-            transition: background-color 0.3s ease;
+            transition: background-color 0.3s ease, opacity 0.35s ease, box-shadow 0.35s ease, filter 0.35s ease;
         }
 
         .line-v {
             width: 3px;
             background-color: var(--line-color);
             margin: 0 auto;
-            transition: background-color 0.3s ease;
+            transition: background-color 0.3s ease, opacity 0.35s ease, box-shadow 0.35s ease, filter 0.35s ease;
         }
 
         .arrow-down {
@@ -109,12 +128,16 @@
             border-right: 6px solid transparent;
             border-top: 9px solid var(--line-color);
             margin: 0 auto;
-            transition: border-top-color 0.3s ease;
+            transition: border-top-color 0.3s ease, opacity 0.35s ease, filter 0.35s ease;
         }
 
         /* การ์ดมาตรฐานพร้อมเอฟเฟกต์ Hover นุ่มนวล */
-        .flow-card {
-            transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.3s ease, border-color 0.3s ease;
+        .flow-card,
+        .flow-subcard {
+            transition: transform 0.22s ease, box-shadow 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, opacity 0.35s ease, filter 0.35s ease;
+        }
+        [data-node] {
+            cursor: pointer;
         }
         .flow-card:hover {
             transform: translateY(-2px);
@@ -152,7 +175,7 @@
         body.dark-theme .card-green-soft *,
         body.dark-theme .card-white-green *,
         body.dark-theme .card-emerald-mid *,
-        body.dark-theme .card-emerald-box > p,
+        body.dark-theme .card-emerald-box [data-node="left-refer1"] p,
         body.dark-theme .card-pink-soft *,
         body.dark-theme .card-pink-mid *,
         body.dark-theme .card-purple-soft *,
@@ -166,7 +189,7 @@
         }
 
         /* =========================================================
-           4. PAN, FOCUS MODE & ANIMATIONS
+           4. PAN, DOWNSTREAM GLOW FOCUS & ANIMATIONS
            ========================================================= */
         #pan-container {
             width: 100vw;
@@ -181,19 +204,131 @@
             user-select: none;
         }
 
-        /* แก้ไขบั๊ก scale บนคอลัมน์ใหญ่ซึ่งเดิมทำให้เส้นเชื่อมโยงคลาดเคลื่อน */
-        .flow-path {
+        /* สีแสงเรืองแสงเฉพาะกลุ่มของการ์ดแต่ละสี */
+        .glow-blue    { --glow-ring: #3b82f6; --glow-soft: rgba(59, 130, 246, 0.45); }
+        .glow-green   { --glow-ring: #16a34a; --glow-soft: rgba(22, 163, 74, 0.45); }
+        .glow-emerald { --glow-ring: #10b981; --glow-soft: rgba(16, 185, 129, 0.48); }
+        .glow-pink    { --glow-ring: #ec4899; --glow-soft: rgba(236, 72, 153, 0.45); }
+        .glow-purple  { --glow-ring: #9333ea; --glow-soft: rgba(147, 51, 234, 0.48); }
+        .glow-orange  { --glow-ring: #f97316; --glow-soft: rgba(249, 115, 22, 0.5); }
+        .glow-red     { --glow-ring: #ef4444; --glow-soft: rgba(239, 68, 68, 0.55); }
+
+        body.dark-theme .glow-blue    { --glow-ring: #60a5fa; --glow-soft: rgba(96, 165, 250, 0.65); }
+        body.dark-theme .glow-green   { --glow-ring: #4ade80; --glow-soft: rgba(74, 222, 128, 0.65); }
+        body.dark-theme .glow-emerald { --glow-ring: #34d399; --glow-soft: rgba(52, 211, 153, 0.65); }
+        body.dark-theme .glow-pink    { --glow-ring: #f472b6; --glow-soft: rgba(244, 114, 182, 0.65); }
+        body.dark-theme .glow-purple  { --glow-ring: #c084fc; --glow-soft: rgba(192, 132, 252, 0.7); }
+        body.dark-theme .glow-orange  { --glow-ring: #fb923c; --glow-soft: rgba(251, 146, 60, 0.7); }
+        body.dark-theme .glow-red     { --glow-ring: #f87171; --glow-soft: rgba(248, 113, 113, 0.78); }
+
+        /* เมื่ออยู่ในโหมดโฟกัส: ทำให้กล่องและเส้นที่ไม่เกี่ยวข้องจางลงและเป็นสีเทา */
+        #main-flow-container.flow-focus-active [data-node]:not(.node-active):not(.node-container-active) {
+            opacity: 0.18 !important;
+            filter: grayscale(92%) !important;
+            box-shadow: none !important;
+        }
+        #main-flow-container.flow-focus-active [data-flow-edge]:not(.edge-active) {
+            opacity: 0.15 !important;
+            filter: grayscale(100%) !important;
+        }
+
+        /* กล่องปลายทางในสายเดียวกัน: สว่างชัด + เรืองแสงตามโทนสี */
+        #main-flow-container.flow-focus-active [data-node].node-active {
+            opacity: 1 !important;
+            filter: none !important;
+            box-shadow: 0 0 0 2px var(--glow-ring, #3b82f6), 0 0 20px 2px var(--glow-soft, rgba(59, 130, 246, 0.45)) !important;
+            z-index: 35;
+        }
+
+        /* กล่องจุดเริ่มต้นที่ผู้ใช้คลิก: กรอบเรืองแสงเด่นชัดที่สุด */
+        #main-flow-container.flow-focus-active [data-node].node-origin {
+            box-shadow: 0 0 0 3.5px var(--glow-ring, #3b82f6), 0 0 28px 6px var(--glow-soft, rgba(59, 130, 246, 0.55)) !important;
+            transform: translateY(-2px) scale(1.02);
+            z-index: 45;
+        }
+
+        /* กล่องแม่ของข้อย่อย (1 และ 2) เมื่อเลือกเฉพาะข้อย่อยใดข้อย่อยหนึ่ง */
+        #main-flow-container.flow-focus-active [data-node].node-container-active {
+            opacity: 1 !important;
+            filter: none !important;
+            border-color: rgba(148, 163, 184, 0.45) !important;
+        }
+
+        /* เส้นเชื่อมโยง HTML ที่เรืองแสง */
+        #main-flow-container.flow-focus-active .line-v.edge-active,
+        #main-flow-container.flow-focus-active .bg-line.edge-active {
+            opacity: 1 !important;
+            background-color: var(--active-line) !important;
+            box-shadow: 0 0 10px 1px var(--active-line-glow) !important;
+        }
+        #main-flow-container.flow-focus-active .arrow-down.edge-active {
+            opacity: 1 !important;
+            border-top-color: var(--active-line) !important;
+            filter: drop-shadow(0 0 5px var(--active-line-glow)) !important;
+        }
+
+        /* โทนสีเส้นเรืองแสงเฉพาะสายฉุกเฉิน (แดง), คลินิกมลพิษ (ส้ม) และควบคุมโรค (ม่วง) */
+        #main-flow-container.flow-focus-active .line-v.edge-active[data-edge-tone="red"],
+        #main-flow-container.flow-focus-active .bg-line.edge-active[data-edge-tone="red"] {
+            background-color: var(--active-line-red) !important;
+            box-shadow: 0 0 11px 1px var(--active-line-red-glow) !important;
+        }
+        #main-flow-container.flow-focus-active .arrow-down.edge-active[data-edge-tone="red"] {
+            border-top-color: var(--active-line-red) !important;
+            filter: drop-shadow(0 0 5px var(--active-line-red-glow)) !important;
+        }
+
+        #main-flow-container.flow-focus-active .line-v.edge-active[data-edge-tone="orange"],
+        #main-flow-container.flow-focus-active .bg-line.edge-active[data-edge-tone="orange"] {
+            background-color: var(--active-line-orange) !important;
+            box-shadow: 0 0 10px 1px var(--active-line-orange-glow) !important;
+        }
+        #main-flow-container.flow-focus-active .arrow-down.edge-active[data-edge-tone="orange"] {
+            border-top-color: var(--active-line-orange) !important;
+            filter: drop-shadow(0 0 5px var(--active-line-orange-glow)) !important;
+        }
+
+        #main-flow-container.flow-focus-active .line-v.edge-active[data-edge-tone="purple"],
+        #main-flow-container.flow-focus-active .bg-line.edge-active[data-edge-tone="purple"] {
+            background-color: var(--active-line-purple) !important;
+            box-shadow: 0 0 10px 1px var(--active-line-purple-glow) !important;
+        }
+        #main-flow-container.flow-focus-active .arrow-down.edge-active[data-edge-tone="purple"] {
+            border-top-color: var(--active-line-purple) !important;
+            filter: drop-shadow(0 0 5px var(--active-line-purple-glow)) !important;
+        }
+
+        /* เส้น SVG ข้ามสาย (แดง 1669 & ประม่วง ควบคุมโรค): เรืองแสง + แสงวิ่งตามทิศลูกศร */
+        #dynamic-lines-svg g {
             transition: opacity 0.35s ease, filter 0.35s ease;
-            cursor: pointer;
-            border-radius: 1.25rem;
-            padding: 0.75rem;
         }
-        #main-flow-container.focus-active .flow-path:not(.focused) {
-            opacity: 0.24;
-            filter: grayscale(75%);
+        #red-path-flow {
+            opacity: 0;
+            transition: opacity 0.3s ease;
         }
-        #main-flow-container.focus-active .flow-path.focused {
-            background-color: rgba(59, 130, 246, 0.03);
+        #main-flow-container.flow-focus-active #red-group.edge-active {
+            opacity: 1 !important;
+            filter: drop-shadow(0 0 7px rgba(239, 68, 68, 0.85)) !important;
+        }
+        #main-flow-container.flow-focus-active #red-group.edge-active #red-path-flow {
+            opacity: 0.95;
+            animation: svgFlowMove 0.9s linear infinite;
+        }
+        #main-flow-container.flow-focus-active #purple-group.edge-active {
+            opacity: 1 !important;
+            filter: drop-shadow(0 0 7px rgba(168, 85, 247, 0.88)) !important;
+        }
+        #main-flow-container.flow-focus-active #purple-group.edge-active #purple-path {
+            animation: svgDashMove 0.85s linear infinite;
+        }
+
+        @keyframes svgFlowMove {
+            from { stroke-dashoffset: 28; }
+            to   { stroke-dashoffset: 0; }
+        }
+        @keyframes svgDashMove {
+            from { stroke-dashoffset: 28; }
+            to   { stroke-dashoffset: 0; }
         }
 
         /* Floating Toolbar */
@@ -359,7 +494,7 @@
                                 <span>ดาวน์โหลดรูปภาพ Flow (PNG)</span>
                             </button>
                             <span class="text-xs font-medium px-3 py-1.5 rounded-full border border-slate-200/80" style="color: var(--text-muted);">
-                                เคล็ดลับ: คลิกที่สายงานซ้ายหรือขวาเพื่อเน้นโฟกัส • ลากพื้นที่ว่างเพื่อเลื่อนดู
+                                เคล็ดลับ: คลิกที่ขั้นตอนใดก็ได้เพื่อดูเส้นทางเรืองแสงต่อลงไป • คลิกซ้ำหรือคลิกพื้นที่ว่างเพื่อแสดงทั้งหมด
                             </span>
                         </div>
                     </div>
@@ -370,19 +505,25 @@
                         <!-- Dynamic SVG Overlay: วาดเส้นเชื่อมโยงข้ามคอลัมน์แบบโค้งมนคมชัดระดับเวกเตอร์ -->
                         <svg id="dynamic-lines-svg" class="absolute inset-0 pointer-events-none z-[100] overflow-visible" width="100%" height="100%">
                             <!-- เส้นสีแดง: ส่งต่อฉุกเฉิน 1669 -> ผู้ป่วยอาการรุนแรง -->
-                            <path id="red-path" fill="none" stroke="#dc2626" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
-                            <polygon id="red-arrowhead" fill="#dc2626" />
+                            <g id="red-group" data-flow-edge="left-1669>triage-severe">
+                                <path id="red-path" fill="none" stroke="#dc2626" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+                                <!-- เลเยอร์แสงวิ่งเมื่อเส้นสีแดงถูกโฟกัส -->
+                                <path id="red-path-flow" fill="none" stroke="#fecaca" stroke-width="2.5" stroke-dasharray="10 18" stroke-linecap="round" stroke-linejoin="round" />
+                                <polygon id="red-arrowhead" fill="#dc2626" />
+                            </g>
 
                             <!-- เส้นประสีม่วง: Admit/Refer (ER) -> แจ้งข้อมูลควบคุมโรค -->
-                            <path id="purple-path" fill="none" stroke="#9333ea" stroke-width="3.5" stroke-dasharray="8 6" stroke-linecap="round" stroke-linejoin="round" />
-                            <polygon id="purple-arrowhead" fill="#9333ea" />
+                            <g id="purple-group" data-flow-edge="er-refer>disease-control">
+                                <path id="purple-path" fill="none" stroke="#9333ea" stroke-width="3.5" stroke-dasharray="8 6" stroke-linecap="round" stroke-linejoin="round" />
+                                <polygon id="purple-arrowhead" fill="#9333ea" />
+                            </g>
                         </svg>
 
                         <!-- ================= LEFT COLUMN (สายงานที่ 1: ปรึกษาออนไลน์) ================= -->
-                        <div id="left-column" class="w-[38%] flex flex-col items-center flow-path pop-in" style="animation-delay: 0.08s;" onclick="handleColumnClick(event, this)">
+                        <div id="left-column" class="w-[38%] flex flex-col items-center pop-in p-3" style="animation-delay: 0.08s;">
                             
                             <!-- Step 1 Pill -->
-                            <div class="flow-card card-blue-soft flex items-center gap-3 bg-blue-50 border-2 border-blue-400 rounded-full pl-2.5 pr-6 py-2 shadow-sm relative z-10 w-fit">
+                            <div data-node="step1" class="flow-card glow-blue card-blue-soft flex items-center gap-3 bg-blue-50 border-2 border-blue-400 rounded-full pl-2.5 pr-6 py-2 shadow-sm relative z-10 w-fit">
                                 <div class="bg-blue-600 text-white rounded-full shrink-0 shadow-inner flex items-center justify-center font-bold text-xl" style="width: 40px; height: 40px;">
                                     1
                                 </div>
@@ -392,44 +533,44 @@
                                 </div>
                             </div>
 
-                            <div class="line-v anim h-6"></div>
-                            <div class="arrow-down"></div>
+                            <div class="line-v anim h-6" data-flow-edge="step1>telemed"></div>
+                            <div class="arrow-down" data-flow-edge="step1>telemed"></div>
 
                             <!-- Telemedicine Box -->
-                            <div class="flow-card card-blue-soft bg-blue-50 border-2 border-blue-200 rounded-2xl px-6 py-3.5 shadow-sm text-center w-fit max-w-[92%] z-10">
+                            <div data-node="telemed" class="flow-card glow-blue card-blue-soft bg-blue-50 border-2 border-blue-200 rounded-2xl px-6 py-3.5 shadow-sm text-center w-fit max-w-[92%] z-10">
                                 <p class="text-blue-900 font-semibold text-[16px] leading-snug card-text">
                                     ผ่านระบบหมอพร้อม/<br>telemedicine ของโรงพยาบาล
                                 </p>
                             </div>
 
-                            <div class="line-v anim h-6"></div>
-                            <div class="arrow-down"></div>
+                            <div class="line-v anim h-6" data-flow-edge="telemed>screen1"></div>
+                            <div class="arrow-down" data-flow-edge="telemed>screen1"></div>
 
                             <!-- Screening Box -->
-                            <div class="flow-card card-blue-mid bg-blue-200 border-2 border-blue-300 rounded-full px-9 py-2.5 shadow-sm text-center w-fit z-10">
+                            <div data-node="screen1" class="flow-card glow-blue card-blue-mid bg-blue-200 border-2 border-blue-300 rounded-full px-9 py-2.5 shadow-sm text-center w-fit z-10">
                                 <p class="text-blue-950 font-bold text-[16px]">ทำการคัดกรอง</p>
                             </div>
 
-                            <div class="line-v anim h-7"></div>
+                            <div class="line-v anim h-7" data-flow-edge="screen1>left-minor,screen1>left-suspect"></div>
 
                             <!-- 2-Way Horizontal Split Bar -->
                             <div class="w-[92%] flex h-[3px]">
-                                <div class="flex-1 relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade"></div></div>
-                                <div class="flex-1 relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade"></div></div>
+                                <div class="flex-1 relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade" data-flow-edge="screen1>left-minor"></div></div>
+                                <div class="flex-1 relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade" data-flow-edge="screen1>left-suspect"></div></div>
                             </div>
 
                             <!-- 2-Way Branches -->
                             <div class="w-[92%] flex items-stretch">
                                 <!-- Left Sub-Branch: ไม่เข้าข่าย/อาการเล็กน้อย -->
                                 <div class="flex-1 flex flex-col items-center px-2">
-                                    <div class="line-v anim h-5"></div>
-                                    <div class="arrow-down"></div>
-                                    <div class="flow-card card-green-soft bg-green-50 border-[2.5px] border-green-600 rounded-2xl py-2.5 px-2 shadow-sm text-center w-full z-10">
+                                    <div class="line-v anim h-5" data-flow-edge="screen1>left-minor"></div>
+                                    <div class="arrow-down" data-flow-edge="screen1>left-minor"></div>
+                                    <div data-node="left-minor" class="flow-card glow-green card-green-soft bg-green-50 border-[2.5px] border-green-600 rounded-2xl py-2.5 px-2 shadow-sm text-center w-full z-10">
                                         <p class="text-green-900 font-bold text-[14px] leading-snug card-text">ไม่เข้าข่าย/<br>อาการเล็กน้อย</p>
                                     </div>
-                                    <div class="line-v anim h-5"></div>
-                                    <div class="arrow-down"></div>
-                                    <div class="flow-card card-white-green bg-white border-2 border-green-500 rounded-2xl p-3.5 shadow-sm text-center w-full flex-grow z-10 min-h-[108px] flex items-center justify-center">
+                                    <div class="line-v anim h-5" data-flow-edge="left-minor>left-advice"></div>
+                                    <div class="arrow-down" data-flow-edge="left-minor>left-advice"></div>
+                                    <div data-node="left-advice" class="flow-card glow-green card-white-green bg-white border-2 border-green-500 rounded-2xl p-3.5 shadow-sm text-center w-full flex-grow z-10 min-h-[108px] flex items-center justify-center">
                                         <p class="text-green-800 font-semibold text-[14px] leading-relaxed card-text">
                                             ให้คำแนะนำ<br>การปฏิบัติตัว<br>และส่งต่อ<br>ทีม 3 หมอ
                                         </p>
@@ -438,18 +579,20 @@
 
                                 <!-- Right Sub-Branch: เข้าข่ายมีอาการที่สงสัย -->
                                 <div class="flex-1 flex flex-col items-center px-2">
-                                    <div class="line-v anim h-5"></div>
-                                    <div class="arrow-down"></div>
-                                    <div class="flow-card card-emerald-mid bg-emerald-200 border-2 border-emerald-500 rounded-2xl py-2.5 px-2 shadow-sm text-center w-full z-10">
+                                    <div class="line-v anim h-5" data-flow-edge="screen1>left-suspect"></div>
+                                    <div class="arrow-down" data-flow-edge="screen1>left-suspect"></div>
+                                    <div data-node="left-suspect" class="flow-card glow-emerald card-emerald-mid bg-emerald-200 border-2 border-emerald-500 rounded-2xl py-2.5 px-2 shadow-sm text-center w-full z-10">
                                         <p class="text-emerald-950 font-bold text-[14px] leading-snug card-text">เข้าข่าย<br>มีอาการที่สงสัย</p>
                                     </div>
-                                    <div class="line-v anim h-5"></div>
-                                    <div class="arrow-down"></div>
-                                    <div id="suspect-container" class="flow-card card-emerald-box bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3 shadow-sm text-left w-full flex-grow relative z-10 flex flex-col justify-between gap-2.5">
-                                        <p class="text-emerald-950 font-semibold text-[13px] leading-snug card-text">
-                                            1. ส่งต่อเข้ารับบริการ<br>ที่รพ./รพ.สต./PCU หนองหาร
-                                        </p>
-                                        <div id="red-source" class="card-red-soft bg-red-100 text-red-900 border-2 border-red-400 px-2.5 py-1.5 rounded-xl text-[13px] font-bold leading-snug inline-block shadow-sm relative z-[110] w-full">
+                                    <div class="line-v anim h-5" data-flow-edge="left-suspect>left-suspect-box"></div>
+                                    <div class="arrow-down" data-flow-edge="left-suspect>left-suspect-box"></div>
+                                    <div id="suspect-container" data-node="left-suspect-box" class="flow-card glow-emerald card-emerald-box bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-2.5 shadow-sm text-left w-full flex-grow relative z-10 flex flex-col justify-between gap-2">
+                                        <div data-node="left-refer1" class="flow-subcard glow-emerald rounded-xl p-1.5 border border-transparent hover:border-emerald-400/70 transition-all">
+                                            <p class="text-emerald-950 font-semibold text-[13px] leading-snug card-text">
+                                                1. ส่งต่อเข้ารับบริการ<br>ที่รพ./รพ.สต./PCU หนองหาร
+                                            </p>
+                                        </div>
+                                        <div id="red-source" data-node="left-1669" class="flow-subcard glow-red card-red-soft bg-red-100 text-red-900 border-2 border-red-400 px-2.5 py-1.5 rounded-xl text-[13px] font-bold leading-snug inline-block shadow-sm relative z-[110] w-full">
                                             <span>2. ถ้าอาการรุนแรง<br>ประสาน 1669</span>
                                         </div>
                                     </div>
@@ -458,13 +601,13 @@
                         </div>
 
                         <!-- ================= RIGHT COLUMN (สายงานที่ 2 & 3 + คลินิกมลพิษ) ================= -->
-                        <div id="right-column" class="w-[62%] flex flex-col items-center mt-0 relative flow-path pop-in" style="animation-delay: 0.2s;" onclick="handleColumnClick(event, this)">
+                        <div id="right-column" class="w-[62%] flex flex-col items-center mt-0 relative pop-in p-3" style="animation-delay: 0.2s;">
                             
                             <!-- Top Row: Step 2 & Step 3 -->
                             <div class="w-[96%] flex items-stretch gap-0 relative z-10">
                                 <!-- Col 2: เข้ารับบริการ -->
                                 <div class="flex-1 flex flex-col items-center relative px-2">
-                                    <div class="flow-card card-pink-soft flex items-center justify-center gap-3 bg-pink-50 border-2 border-pink-300 rounded-full pl-2.5 pr-5 py-2 shadow-sm z-10 w-fit">
+                                    <div data-node="step2" class="flow-card glow-pink card-pink-soft flex items-center justify-center gap-3 bg-pink-50 border-2 border-pink-300 rounded-full pl-2.5 pr-5 py-2 shadow-sm z-10 w-fit">
                                         <div class="bg-pink-600 text-white rounded-full shrink-0 shadow-inner flex items-center justify-center font-bold text-xl" style="width: 40px; height: 40px;">
                                             2
                                         </div>
@@ -472,141 +615,145 @@
                                             เข้ารับบริการ<br>ที่รพ./รพ.สต./PCU หนองหาร
                                         </h3>
                                     </div>
-                                    <div class="line-v anim flex-grow min-h-[40px] w-[3px]"></div>
+                                    <div class="line-v anim flex-grow min-h-[40px] w-[3px]" data-flow-edge="step2>triage"></div>
                                 </div>
 
                                 <!-- Col 3: การเฝ้าระวัง -->
                                 <div class="flex-1 flex flex-col items-center relative px-2">
-                                    <div class="flow-card card-purple-soft flex items-center justify-center gap-3 bg-purple-50 border-2 border-purple-400 rounded-full pl-2.5 pr-6 py-2 shadow-sm z-10 w-fit">
+                                    <div data-node="step3" class="flow-card glow-purple card-purple-soft flex items-center justify-center gap-3 bg-purple-50 border-2 border-purple-400 rounded-full pl-2.5 pr-6 py-2 shadow-sm z-10 w-fit">
                                         <div class="bg-purple-600 text-white rounded-full shrink-0 shadow-inner flex items-center justify-center font-bold text-xl" style="width: 40px; height: 40px;">
                                             3
                                         </div>
                                         <h3 class="text-purple-950 font-bold text-xl text-center whitespace-nowrap">การเฝ้าระวัง</h3>
                                     </div>
 
-                                    <div class="line-v anim h-6"></div>
+                                    <div class="line-v anim h-6" data-flow-edge="step3>surv-icd,step3>surv-gg"></div>
 
                                     <!-- Col 3 Split Bar -->
                                     <div class="w-[92%] flex h-[3px]">
-                                        <div class="flex-1 relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade"></div></div>
-                                        <div class="flex-1 relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade"></div></div>
+                                        <div class="flex-1 relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade" data-flow-edge="step3>surv-icd"></div></div>
+                                        <div class="flex-1 relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade" data-flow-edge="step3>surv-gg"></div></div>
                                     </div>
 
                                     <!-- Col 3 Sub-Cards -->
                                     <div class="w-[92%] flex items-stretch">
                                         <div class="flex-1 flex flex-col items-center px-1.5">
-                                            <div class="line-v anim h-4"></div>
-                                            <div class="arrow-down"></div>
-                                            <div class="flow-card card-purple-soft bg-purple-50 border-2 border-purple-300 rounded-2xl p-2.5 shadow-sm text-center w-full h-full flex justify-center items-center">
+                                            <div class="line-v anim h-4" data-flow-edge="step3>surv-icd"></div>
+                                            <div class="arrow-down" data-flow-edge="step3>surv-icd"></div>
+                                            <div data-node="surv-icd" class="flow-card glow-purple card-purple-soft bg-purple-50 border-2 border-purple-300 rounded-2xl p-2.5 shadow-sm text-center w-full h-full flex justify-center items-center">
                                                 <p class="text-purple-950 font-semibold text-[12.5px] leading-snug card-text">
                                                     ดึง ICD-10 โรค<br>ที่เกี่ยวข้องกับการ<br>สัมผัส PM2.5
                                                 </p>
                                             </div>
-                                            <div class="line-v anim flex-grow min-h-[20px] w-[3px]"></div>
+                                            <div class="line-v anim flex-grow min-h-[20px] w-[3px]" data-flow-edge="surv-icd>triage"></div>
                                         </div>
                                         <div class="flex-1 flex flex-col items-center px-1.5">
-                                            <div class="line-v anim h-4"></div>
-                                            <div class="arrow-down"></div>
-                                            <div class="flow-card card-purple-soft bg-purple-50 border-2 border-purple-300 rounded-2xl p-2.5 shadow-sm text-center w-full h-full flex justify-center items-center">
+                                            <div class="line-v anim h-4" data-flow-edge="step3>surv-gg"></div>
+                                            <div class="arrow-down" data-flow-edge="step3>surv-gg"></div>
+                                            <div data-node="surv-gg" class="flow-card glow-purple card-purple-soft bg-purple-50 border-2 border-purple-300 rounded-2xl p-2.5 shadow-sm text-center w-full h-full flex justify-center items-center">
                                                 <p class="text-purple-950 font-semibold text-[12.5px] leading-snug card-text">
                                                     หน่วยงานที่เกี่ยวข้อง<br>(OPD, ER และ<br>PCU หนองหาร)<br>แจ้งข้อมูลผ่าน GG sheets
                                                 </p>
                                             </div>
-                                            <div class="line-v anim flex-grow min-h-[20px] w-[3px]"></div>
+                                            <div class="line-v anim flex-grow min-h-[20px] w-[3px]" data-flow-edge="surv-gg>triage"></div>
                                         </div>
                                     </div>
 
                                     <!-- Col 3 Merge Bar -->
                                     <div class="w-[92%] flex h-[3px]">
-                                        <div class="flex-1 relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade"></div></div>
-                                        <div class="flex-1 relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade"></div></div>
+                                        <div class="flex-1 relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade" data-flow-edge="surv-icd>triage"></div></div>
+                                        <div class="flex-1 relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade" data-flow-edge="surv-gg>triage"></div></div>
                                     </div>
-                                    <div class="line-v anim flex-grow min-h-[20px] w-[3px]"></div>
+                                    <div class="line-v anim flex-grow min-h-[20px] w-[3px]" data-flow-edge="surv-icd>triage,surv-gg>triage"></div>
                                 </div>
                             </div>
 
                             <!-- Merge Bar Between Col 2 & Col 3 -->
                             <div class="w-[96%] flex h-[3px]">
-                                <div class="flex-1 relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade"></div></div>
-                                <div class="flex-1 relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade"></div></div>
+                                <div class="flex-1 relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade" data-flow-edge="step2>triage"></div></div>
+                                <div class="flex-1 relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade" data-flow-edge="surv-icd>triage,surv-gg>triage"></div></div>
                             </div>
 
-                            <div class="line-v anim h-6 relative z-0"></div>
-                            <div class="arrow-down relative z-0"></div>
+                            <div class="line-v anim h-6 relative z-0" data-flow-edge="step2>triage,surv-icd>triage,surv-gg>triage"></div>
+                            <div class="arrow-down relative z-0" data-flow-edge="step2>triage,surv-icd>triage,surv-gg>triage"></div>
 
                             <!-- Triage / Initial Screening Box -->
-                            <div id="triage-box" class="flow-card card-pink-mid bg-pink-100 border-2 border-pink-300 rounded-2xl px-6 py-3.5 shadow-sm text-center w-[86%] z-10">
+                            <div id="triage-box" data-node="triage" class="flow-card glow-pink card-pink-mid bg-pink-100 border-2 border-pink-300 rounded-2xl px-6 py-3.5 shadow-sm text-center w-[86%] z-10">
                                 <p class="text-pink-950 font-bold text-[15.5px] leading-snug card-text">
                                     เจ้าหน้าที่ซักประวัติ/อาการเบื้องต้น<br>และลงแบบคัดกรองสอบสวนโรคที่เกิดจาก PM2.5
                                 </p>
                             </div>
 
                             <!-- เว้นระยะเส้นแนวตั้งให้เพียงพอเพื่อให้เส้นสีแดงวิ่งผ่านได้สวยงามไม่ทับกล่อง -->
-                            <div class="line-v anim h-10 relative z-0"></div>
+                            <div class="line-v anim h-10 relative z-0" data-flow-edge="triage>triage-no,triage>triage-mild,triage>triage-severe"></div>
 
                             <!-- 3-Way Horizontal Split Bar -->
                             <div id="triage-split-bar" class="w-[95%] flex h-[3px]">
-                                <div class="flex-[1] relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade"></div></div>
-                                <div class="flex-[1.2] relative"><div class="absolute top-0 left-0 right-0 h-[3px] bg-line draw-fade"></div></div>
-                                <div class="flex-[1] relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade"></div></div>
+                                <div class="flex-[1] relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade" data-flow-edge="triage>triage-no"></div></div>
+                                <div class="flex-[1.2] relative">
+                                    <div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade" data-flow-edge="triage>triage-no"></div>
+                                    <div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade" data-flow-edge="triage>triage-severe" data-edge-tone="red"></div>
+                                    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[3px] h-[3px] bg-line draw-fade" data-flow-edge="triage>triage-no,triage>triage-mild,triage>triage-severe"></div>
+                                </div>
+                                <div class="flex-[1] relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade" data-flow-edge="triage>triage-severe" data-edge-tone="red"></div></div>
                             </div>
 
                             <!-- 3-Way Severity Classification -->
                             <div class="w-[95%] flex items-stretch relative z-10">
                                 <!-- Left: ไม่เข้าข่าย -->
                                 <div class="flex-[1] flex flex-col items-center px-2">
-                                    <div class="line-v anim h-5"></div>
-                                    <div class="arrow-down"></div>
-                                    <div class="flow-card card-white-blue bg-white border-[2.5px] border-blue-800 rounded-2xl py-2 px-2 shadow-sm text-center w-full z-10 min-h-[64px] flex items-center justify-center">
+                                    <div class="line-v anim h-5" data-flow-edge="triage>triage-no"></div>
+                                    <div class="arrow-down" data-flow-edge="triage>triage-no"></div>
+                                    <div data-node="triage-no" class="flow-card glow-blue card-white-blue bg-white border-[2.5px] border-blue-800 rounded-2xl py-2 px-2 shadow-sm text-center w-full z-10 min-h-[64px] flex items-center justify-center">
                                         <p class="text-blue-950 font-bold text-[13.5px] leading-tight card-text">กรณี<br>ไม่เข้าข่าย</p>
                                     </div>
-                                    <div class="line-v anim h-5"></div>
-                                    <div class="arrow-down"></div>
-                                    <div class="flow-card card-white-blue bg-white border-2 border-blue-700 rounded-2xl p-3 shadow-sm text-center w-full flex-grow z-10 min-h-[76px] flex flex-col items-center justify-center">
+                                    <div class="line-v anim h-5" data-flow-edge="triage-no>triage-no-clinic"></div>
+                                    <div class="arrow-down" data-flow-edge="triage-no>triage-no-clinic"></div>
+                                    <div data-node="triage-no-clinic" class="flow-card glow-blue card-white-blue bg-white border-2 border-blue-700 rounded-2xl p-3 shadow-sm text-center w-full flex-grow z-10 min-h-[76px] flex flex-col items-center justify-center">
                                         <p class="text-blue-950 font-semibold text-[13.5px] leading-snug card-text">ส่งตรวจคลินิก<br>ตามอาการของโรค</p>
                                     </div>
                                 </div>
 
                                 <!-- Middle: เข้าข่ายอาการเล็กน้อย/ปานกลาง -->
                                 <div class="flex-[1.2] flex flex-col items-center px-2">
-                                    <div class="line-v anim h-5"></div>
-                                    <div class="arrow-down"></div>
-                                    <div class="flow-card card-orange-mid bg-orange-200 border-[2.5px] border-orange-500 rounded-2xl py-2 px-2 shadow-sm text-center w-full z-10 min-h-[64px] flex items-center justify-center shrink-0">
+                                    <div class="line-v anim h-5" data-flow-edge="triage>triage-mild" data-edge-tone="orange"></div>
+                                    <div class="arrow-down" data-flow-edge="triage>triage-mild" data-edge-tone="orange"></div>
+                                    <div data-node="triage-mild" class="flow-card glow-orange card-orange-mid bg-orange-200 border-[2.5px] border-orange-500 rounded-2xl py-2 px-2 shadow-sm text-center w-full z-10 min-h-[64px] flex items-center justify-center shrink-0">
                                         <p class="text-orange-950 font-bold text-[13.5px] leading-tight card-text">เข้าข่าย<br>อาการเล็กน้อย<br>/ปานกลาง</p>
                                     </div>
-                                    <div class="line-v anim flex-grow w-[3px]"></div>
+                                    <div class="line-v anim flex-grow w-[3px]" data-flow-edge="triage-mild>clinic-main" data-edge-tone="orange"></div>
                                 </div>
 
                                 <!-- Right: ผู้ป่วยอาการรุนแรง -->
                                 <div class="flex-[1] flex flex-col items-center px-2 relative">
-                                    <div class="line-v anim h-5"></div>
-                                    <div class="arrow-down"></div>
+                                    <div class="line-v anim h-5" data-flow-edge="triage>triage-severe" data-edge-tone="red"></div>
+                                    <div class="arrow-down" data-flow-edge="triage>triage-severe" data-edge-tone="red"></div>
                                     <div id="red-target" class="w-full relative z-[110] min-h-[64px]">
-                                        <div class="flow-card card-red-soft bg-red-100 border-[2.5px] border-red-500 rounded-2xl py-2 px-2 shadow-sm text-center w-full h-full min-h-[64px] flex items-center justify-center">
+                                        <div data-node="triage-severe" class="flow-card glow-red card-red-soft bg-red-100 border-[2.5px] border-red-500 rounded-2xl py-2 px-2 shadow-sm text-center w-full h-full min-h-[64px] flex items-center justify-center">
                                             <p class="text-red-900 font-bold text-[13.5px] leading-tight card-text">ผู้ป่วย<br>อาการรุนแรง</p>
                                         </div>
                                     </div>
-                                    <div class="line-v anim h-5"></div>
-                                    <div class="arrow-down"></div>
-                                    <div class="flow-card bg-red-600 border border-red-700 rounded-xl py-2.5 px-2 shadow-md text-center w-[92%] z-10 flex flex-col justify-center">
+                                    <div class="line-v anim h-5" data-flow-edge="triage-severe>er-room" data-edge-tone="red"></div>
+                                    <div class="arrow-down" data-flow-edge="triage-severe>er-room" data-edge-tone="red"></div>
+                                    <div data-node="er-room" class="flow-card glow-red bg-red-600 border border-red-700 rounded-xl py-2.5 px-2 shadow-md text-center w-[92%] z-10 flex flex-col justify-center">
                                         <p class="text-white font-bold text-[13.5px] leading-tight card-text">ส่งเข้า<br>ห้องฉุกเฉิน</p>
                                     </div>
-                                    <div class="line-v anim h-5"></div>
-                                    <div class="arrow-down"></div>
-                                    <div id="er-refer-box" class="flow-card bg-red-600 border border-red-700 rounded-xl py-2.5 px-2 shadow-md text-center w-[92%] flex items-center justify-center z-10 min-h-[42px] relative">
+                                    <div class="line-v anim h-5" data-flow-edge="er-room>er-refer" data-edge-tone="red"></div>
+                                    <div class="arrow-down" data-flow-edge="er-room>er-refer" data-edge-tone="red"></div>
+                                    <div id="er-refer-box" data-node="er-refer" class="flow-card glow-red bg-red-600 border border-red-700 rounded-xl py-2.5 px-2 shadow-md text-center w-[92%] flex items-center justify-center z-10 min-h-[42px] relative">
                                         <p class="text-white font-bold text-[13.5px] leading-tight">Admit หรือ Refer</p>
                                     </div>
                                 </div>
                             </div>
 
                             <!-- เส้นเชื่อมต่อตรงลงสู่คลินิกมลพิษเฉพาะ รพ. -->
-                            <div class="line-v anim h-10 relative z-0"></div>
-                            <div class="arrow-down relative z-0"></div>
+                            <div class="line-v anim h-10 relative z-0" data-flow-edge="triage-mild>clinic-main" data-edge-tone="orange"></div>
+                            <div class="arrow-down relative z-0" data-flow-edge="triage-mild>clinic-main" data-edge-tone="orange"></div>
 
                             <!-- ================= CLINIC SECTION ================= -->
                             <div class="w-full flex flex-col items-center relative z-20">
                                 <!-- Pollution Clinic Hero Pill -->
-                                <div class="flow-card card-orange-hero bg-orange-300 border-[2.5px] border-orange-500 rounded-3xl px-8 py-3.5 shadow-md text-center w-fit max-w-[95%] z-10">
+                                <div data-node="clinic-main" class="flow-card glow-orange card-orange-hero bg-orange-300 border-[2.5px] border-orange-500 rounded-3xl px-8 py-3.5 shadow-md text-center w-fit max-w-[95%] z-10">
                                     <h3 class="text-orange-950 font-bold text-[18px] leading-tight mb-1">
                                         ส่งเข้าคลินิกมลพิษเฉพาะ รพ.
                                     </h3>
@@ -615,72 +762,81 @@
                                     </p>
                                 </div>
 
-                                <div class="line-v anim h-6"></div>
-                                <div class="arrow-down"></div>
+                                <div class="line-v anim h-6" data-flow-edge="clinic-main>clinic-exam" data-edge-tone="orange"></div>
+                                <div class="arrow-down" data-flow-edge="clinic-main>clinic-exam" data-edge-tone="orange"></div>
 
                                 <!-- Doctor / Multidisciplinary Examination -->
-                                <div class="flow-card card-orange-soft bg-orange-50 border-2 border-orange-300 rounded-2xl px-6 py-3.5 shadow-sm text-center w-[86%] z-10">
+                                <div data-node="clinic-exam" class="flow-card glow-orange card-orange-soft bg-orange-50 border-2 border-orange-300 rounded-2xl px-6 py-3.5 shadow-sm text-center w-[86%] z-10">
                                     <p class="text-orange-950 font-semibold text-[15px] leading-snug card-text">
                                         ซักประวัติ / ตรวจร่างกาย /<br>ตรวจทางห้องปฏิบัติการ<br>โดยแพทย์ / สหวิชาชีพ
                                     </p>
                                 </div>
 
-                                <div class="line-v anim h-6"></div>
-                                <div class="arrow-down"></div>
+                                <div class="line-v anim h-6" data-flow-edge="clinic-exam>clinic-plan" data-edge-tone="orange"></div>
+                                <div class="arrow-down" data-flow-edge="clinic-exam>clinic-plan" data-edge-tone="orange"></div>
 
                                 <!-- Treatment Planning -->
-                                <div class="flow-card card-orange-mid bg-orange-200 border-2 border-orange-400 rounded-full px-10 py-2.5 shadow-sm text-center w-fit z-10">
+                                <div data-node="clinic-plan" class="flow-card glow-orange card-orange-mid bg-orange-200 border-2 border-orange-400 rounded-full px-10 py-2.5 shadow-sm text-center w-fit z-10">
                                     <p class="text-orange-950 font-bold text-[16px]">วางแผนการรักษา</p>
                                 </div>
 
-                                <div class="line-v anim h-6"></div>
+                                <div class="line-v anim h-6" data-flow-edge="clinic-plan>tx-home,clinic-plan>tx-admit,clinic-plan>tx-refer" data-edge-tone="orange"></div>
 
                                 <!-- Treatment 3-Way Split & Merge -->
                                 <div class="w-[92%] flex flex-col items-center relative z-10">
                                     <div class="w-full flex h-[3px]">
-                                        <div class="flex-[1] relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade"></div></div>
-                                        <div class="flex-[1] relative"><div class="absolute top-0 left-0 right-0 h-[3px] bg-line draw-fade"></div></div>
-                                        <div class="flex-[1] relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade"></div></div>
+                                        <div class="flex-[1] relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade" data-flow-edge="clinic-plan>tx-home" data-edge-tone="orange"></div></div>
+                                        <div class="flex-[1] relative">
+                                            <div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade" data-flow-edge="clinic-plan>tx-home" data-edge-tone="orange"></div>
+                                            <div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade" data-flow-edge="clinic-plan>tx-refer" data-edge-tone="orange"></div>
+                                            <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[3px] h-[3px] bg-line draw-fade" data-flow-edge="clinic-plan>tx-home,clinic-plan>tx-admit,clinic-plan>tx-refer" data-edge-tone="orange"></div>
+                                        </div>
+                                        <div class="flex-[1] relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade" data-flow-edge="clinic-plan>tx-refer" data-edge-tone="orange"></div></div>
                                     </div>
 
                                     <div class="w-full flex items-stretch">
                                         <div class="flex-1 flex flex-col items-center px-2">
-                                            <div class="line-v anim h-4"></div>
-                                            <div class="arrow-down"></div>
-                                            <div class="flow-card card-orange-mid bg-orange-100 border-2 border-orange-300 rounded-xl p-2.5 shadow-sm text-center w-full flex-grow flex items-center justify-center relative z-10 min-h-[52px]">
+                                            <div class="line-v anim h-4" data-flow-edge="clinic-plan>tx-home" data-edge-tone="orange"></div>
+                                            <div class="arrow-down" data-flow-edge="clinic-plan>tx-home" data-edge-tone="orange"></div>
+                                            <div data-node="tx-home" class="flow-card glow-orange card-orange-mid bg-orange-100 border-2 border-orange-300 rounded-xl p-2.5 shadow-sm text-center w-full flex-grow flex items-center justify-center relative z-10 min-h-[52px]">
                                                 <p class="text-orange-950 font-bold text-[14px]">ให้ยากลับบ้าน</p>
                                             </div>
-                                            <div class="line-v anim flex-grow min-h-[20px] w-[3px]"></div>
+                                            <div class="line-v anim flex-grow min-h-[20px] w-[3px]" data-flow-edge="tx-home>followup" data-edge-tone="orange"></div>
                                         </div>
                                         <div class="flex-1 flex flex-col items-center px-2">
-                                            <div class="line-v anim h-4"></div>
-                                            <div class="arrow-down"></div>
-                                            <div class="flow-card card-orange-mid bg-orange-100 border-2 border-orange-300 rounded-xl p-2.5 shadow-sm text-center w-full flex-grow flex items-center justify-center relative z-10 min-h-[52px]">
+                                            <div class="line-v anim h-4" data-flow-edge="clinic-plan>tx-admit" data-edge-tone="orange"></div>
+                                            <div class="arrow-down" data-flow-edge="clinic-plan>tx-admit" data-edge-tone="orange"></div>
+                                            <div data-node="tx-admit" class="flow-card glow-orange card-orange-mid bg-orange-100 border-2 border-orange-300 rounded-xl p-2.5 shadow-sm text-center w-full flex-grow flex items-center justify-center relative z-10 min-h-[52px]">
                                                 <p class="text-orange-950 font-bold text-[14px] leading-tight">Admit<br>ให้การรักษา</p>
                                             </div>
-                                            <div class="line-v anim flex-grow min-h-[20px] w-[3px]"></div>
+                                            <div class="line-v anim flex-grow min-h-[20px] w-[3px]" data-flow-edge="tx-admit>followup" data-edge-tone="orange"></div>
                                         </div>
                                         <div class="flex-1 flex flex-col items-center px-2">
-                                            <div class="line-v anim h-4"></div>
-                                            <div class="arrow-down"></div>
-                                            <div class="flow-card card-orange-mid bg-orange-100 border-2 border-orange-300 rounded-xl p-2.5 shadow-sm text-center w-full flex-grow flex items-center justify-center relative z-10 min-h-[52px]">
+                                            <div class="line-v anim h-4" data-flow-edge="clinic-plan>tx-refer" data-edge-tone="orange"></div>
+                                            <div class="arrow-down" data-flow-edge="clinic-plan>tx-refer" data-edge-tone="orange"></div>
+                                            <div data-node="tx-refer" class="flow-card glow-orange card-orange-mid bg-orange-100 border-2 border-orange-300 rounded-xl p-2.5 shadow-sm text-center w-full flex-grow flex items-center justify-center relative z-10 min-h-[52px]">
                                                 <p class="text-orange-950 font-bold text-[14px]">ส่ง REFER</p>
                                             </div>
-                                            <div class="line-v anim flex-grow min-h-[20px] w-[3px]"></div>
+                                            <div class="line-v anim flex-grow min-h-[20px] w-[3px]" data-flow-edge="tx-refer>followup" data-edge-tone="orange"></div>
                                         </div>
                                     </div>
 
                                     <div class="w-full flex h-[3px]">
-                                        <div class="flex-[1] relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade"></div></div>
-                                        <div class="flex-[1] relative"><div class="absolute top-0 left-0 right-0 h-[3px] bg-line draw-fade"></div></div>
-                                        <div class="flex-[1] relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade"></div></div>
+                                        <div class="flex-[1] relative"><div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade" data-flow-edge="tx-home>followup" data-edge-tone="orange"></div></div>
+                                        <div class="flex-[1] relative">
+                                            <div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade" data-flow-edge="tx-home>followup" data-edge-tone="orange"></div>
+                                            <div class="absolute top-0 left-[50%] right-0 h-[3px] bg-line draw-fade" data-flow-edge="tx-refer>followup" data-edge-tone="orange"></div>
+                                            <!-- จุดเชื่อมต่อตรงกลางสำหรับสาย Admit ให้การรักษา เพื่อให้เส้นต่อเนื่องไม่ขาดตอน -->
+                                            <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[3px] h-[3px] bg-line draw-fade" data-flow-edge="tx-home>followup,tx-admit>followup,tx-refer>followup" data-edge-tone="orange"></div>
+                                        </div>
+                                        <div class="flex-[1] relative"><div class="absolute top-0 left-0 right-[50%] h-[3px] bg-line draw-fade" data-flow-edge="tx-refer>followup" data-edge-tone="orange"></div></div>
                                     </div>
 
-                                    <div class="line-v anim h-7 relative z-0"></div>
-                                    <div class="arrow-down relative z-0"></div>
+                                    <div class="line-v anim h-7 relative z-0" data-flow-edge="tx-home>followup,tx-admit>followup,tx-refer>followup" data-edge-tone="orange"></div>
+                                    <div class="arrow-down relative z-0" data-flow-edge="tx-home>followup,tx-admit>followup,tx-refer>followup" data-edge-tone="orange"></div>
 
                                     <!-- Follow-up & Continuing Care Card -->
-                                    <div class="flow-card card-blue-soft w-full bg-blue-50 border-2 border-blue-300 rounded-2xl p-4 shadow-sm relative z-10">
+                                    <div data-node="followup" class="flow-card glow-blue card-blue-soft w-full bg-blue-50 border-2 border-blue-300 rounded-2xl p-4 shadow-sm relative z-10">
                                         <div class="text-left w-full px-3">
                                             <ul class="text-blue-950 font-semibold text-[14.5px] leading-relaxed space-y-1.5">
                                                 <li class="flex items-start gap-2">
@@ -703,11 +859,11 @@
                                         </div>
                                     </div>
 
-                                    <div class="line-v anim h-7 relative z-0"></div>
-                                    <div class="arrow-down relative z-0"></div>
+                                    <div class="line-v anim h-7 relative z-0" data-flow-edge="followup>disease-control" data-edge-tone="purple"></div>
+                                    <div class="arrow-down relative z-0" data-flow-edge="followup>disease-control" data-edge-tone="purple"></div>
 
                                     <!-- Final Reporting Box: Disease Control -->
-                                    <div id="disease-control-box" class="flow-card card-purple-mid w-full bg-purple-100 border-2 border-purple-400 rounded-2xl p-4 shadow-md relative z-10 text-center flex flex-col justify-center">
+                                    <div id="disease-control-box" data-node="disease-control" class="flow-card glow-purple card-purple-mid w-full bg-purple-100 border-2 border-purple-400 rounded-2xl p-4 shadow-md relative z-10 text-center flex flex-col justify-center">
                                         <p class="text-purple-950 font-bold text-[15px] leading-snug card-text">
                                             ทีมคลินิกมลพิษ แจ้งข้อมูลแก่ ควบคุมโรค (เพื่อซักประวัติ+รายงาน สสจ. ทราบ)
                                         </p>
@@ -752,6 +908,42 @@
         let dragMoved = false;
         let startX = 0, startY = 0, scrollLeft = 0, scrollTop = 0;
         let toastTimer = null;
+        let activeOriginNode = null;
+
+        /* =========================================================
+           FLOW GRAPH DEFINITION (โครงสร้างเส้นทางแบบ Downstream)
+           กำหนดว่าแต่ละขั้นตอนเชื่อมต่อลงไปยังขั้นตอนใดบ้าง
+           ========================================================= */
+        const FLOW_GRAPH = {
+            'step1':            ['telemed'],
+            'telemed':          ['screen1'],
+            'screen1':          ['left-minor', 'left-suspect'],
+            'left-minor':       ['left-advice'],
+            'left-advice':      [],
+            'left-suspect':     ['left-suspect-box'],
+            'left-suspect-box': ['left-refer1', 'left-1669'],
+            'left-refer1':      ['step2'],
+            'left-1669':        ['triage-severe'],
+            'step2':            ['triage'],
+            'step3':            ['surv-icd', 'surv-gg'],
+            'surv-icd':         ['triage'],
+            'surv-gg':          ['triage'],
+            'triage':           ['triage-no', 'triage-mild', 'triage-severe'],
+            'triage-no':        ['triage-no-clinic'],
+            'triage-no-clinic': [],
+            'triage-mild':      ['clinic-main'],
+            'triage-severe':    ['er-room'],
+            'er-room':          ['er-refer'],
+            'er-refer':         ['disease-control'],
+            'clinic-main':      ['clinic-exam'],
+            'clinic-exam':      ['clinic-plan'],
+            'clinic-plan':      ['tx-home', 'tx-admit', 'tx-refer'],
+            'tx-home':          ['followup'],
+            'tx-admit':         ['followup'],
+            'tx-refer':         ['followup'],
+            'followup':         ['disease-control'],
+            'disease-control':  []
+        };
 
         /* =========================================================
            TOAST NOTIFICATION (แทน alert())
@@ -872,7 +1064,7 @@
         // คลิกที่พื้นหลังว่างเพื่อยกเลิกโหมดโฟกัส
         panContainer.addEventListener('click', (e) => {
             if (dragMoved) return;
-            if (!e.target.closest('.flow-path') && !e.target.closest('button') && !e.target.closest('a')) {
+            if (!e.target.closest('[data-node]') && !e.target.closest('button') && !e.target.closest('a')) {
                 clearFocus();
             }
         });
@@ -883,34 +1075,94 @@
         });
 
         /* =========================================================
-           FOCUS HIGHLIGHT MODE
+           DOWNSTREAM GLOW HIGHLIGHT SYSTEM
+           คำนวณเส้นทางต่อลงไปจนจบ (BFS) และสั่งเรืองแสงการ์ด+เส้นเชื่อม
            ========================================================= */
-        function handleColumnClick(event, element) {
-            if (dragMoved) return;
-            event.stopPropagation();
+        function highlightDownstream(originId) {
+            // หากคลิกซ้ำที่กล่องเดิม ให้ยกเลิกและกลับไปแสดงทั้งหมด
+            if (activeOriginNode === originId) {
+                clearFocus();
+                return;
+            }
+
+            activeOriginNode = originId;
             const container = document.getElementById('main-flow-container');
-            const allPaths = document.querySelectorAll('.flow-path');
             const clearBtn = document.getElementById('clear-focus-btn');
 
-            if (element.classList.contains('focused')) {
-                clearFocus();
-            } else {
-                allPaths.forEach(el => el.classList.remove('focused'));
-                element.classList.add('focused');
-                container.classList.add('focus-active');
-                clearBtn.classList.remove('hidden');
-                clearBtn.classList.add('inline-flex');
+            // 1. ค้นหาโหนดและเส้นทางทั้งหมดที่ต่อเนื่องลงไปจากจุดเริ่มต้น (Downstream BFS)
+            const activeNodes = new Set([originId]);
+            const activeEdges = new Set();
+            const queue = [originId];
+
+            while (queue.length > 0) {
+                const current = queue.shift();
+                const nextList = FLOW_GRAPH[current] || [];
+                for (const nextNode of nextList) {
+                    activeEdges.add(`${current}>${nextNode}`);
+                    if (!activeNodes.has(nextNode)) {
+                        activeNodes.add(nextNode);
+                        queue.push(nextNode);
+                    }
+                }
             }
+
+            // 2. อัปเดตสถานะการเรืองแสงของทุกการ์ด (Node)
+            container.classList.add('flow-focus-active');
+            document.querySelectorAll('[data-node]').forEach(el => {
+                const id = el.dataset.node;
+                el.classList.remove('node-active', 'node-origin', 'node-container-active');
+
+                if (activeNodes.has(id)) {
+                    el.classList.add('node-active');
+                    if (id === originId) {
+                        el.classList.add('node-origin');
+                    }
+                }
+            });
+
+            // กรณีคลิกเฉพาะข้อย่อย (1 หรือ 2) ภายในกล่องเข้าข่าย: คงความชัดของกรอบแม่ไว้ไม่ให้บังแสงลูก
+            const suspectBox = document.getElementById('suspect-container');
+            if (suspectBox && !activeNodes.has('left-suspect-box') && (activeNodes.has('left-refer1') || activeNodes.has('left-1669'))) {
+                suspectBox.classList.add('node-container-active');
+            }
+
+            // 3. อัปเดตสถานะการเรืองแสงของเส้นเชื่อมโยงและลูกศรทั้งหมด (HTML + SVG)
+            document.querySelectorAll('[data-flow-edge]').forEach(el => {
+                const edges = el.dataset.flowEdge.split(',').map(s => s.trim());
+                const isActive = edges.some(edgeKey => activeEdges.has(edgeKey));
+                el.classList.toggle('edge-active', isActive);
+            });
+
+            clearBtn.classList.remove('hidden');
+            clearBtn.classList.add('inline-flex');
         }
 
         function clearFocus() {
+            activeOriginNode = null;
             const container = document.getElementById('main-flow-container');
-            const allPaths = document.querySelectorAll('.flow-path');
             const clearBtn = document.getElementById('clear-focus-btn');
-            allPaths.forEach(el => el.classList.remove('focused'));
-            container.classList.remove('focus-active');
+
+            container.classList.remove('flow-focus-active');
+            document.querySelectorAll('[data-node]').forEach(el => {
+                el.classList.remove('node-active', 'node-origin', 'node-container-active');
+            });
+            document.querySelectorAll('[data-flow-edge]').forEach(el => {
+                el.classList.remove('edge-active');
+            });
+
             clearBtn.classList.add('hidden');
             clearBtn.classList.remove('inline-flex');
+        }
+
+        // ผูก Event คลิกให้กับทุกกล่องขั้นตอนในแผนผัง
+        function initNodeClickHandlers() {
+            document.querySelectorAll('[data-node]').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    if (dragMoved) return;
+                    e.stopPropagation();
+                    highlightDownstream(el.dataset.node);
+                });
+            });
         }
 
         /* =========================================================
@@ -1009,7 +1261,9 @@
                         { x: endX, y: endY }
                     ];
 
-                    document.getElementById('red-path').setAttribute('d', buildRoundedOrthogonalPath(redPoints, 12));
+                    const redPathD = buildRoundedOrthogonalPath(redPoints, 12);
+                    document.getElementById('red-path').setAttribute('d', redPathD);
+                    document.getElementById('red-path-flow').setAttribute('d', redPathD);
                     // หัวลูกศรชี้ลง
                     const tipY = rTgt.top - 1;
                     document.getElementById('red-arrowhead').setAttribute(
@@ -1154,6 +1408,9 @@
             try {
                 await document.fonts.ready;
             } catch (e) { /* fallback */ }
+
+            // เปิดใช้งานระบบคลิกเรืองแสงรายขั้นตอน
+            initNodeClickHandlers();
 
             // ปรับขนาดให้พอดีกับหน้าจออัตโนมัติหากเปิดบนจอที่เล็กกว่า 1280px
             resetZoom(true);
